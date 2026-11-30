@@ -69,6 +69,9 @@ export type MediaEntityDialogProps<E extends MediaEntity, D extends Record<strin
   diffPayload: (snapshot: E, draft: D) => Record<string, unknown>;
   /** Render the form contents for the data pane. */
   renderForm: (draft: D, setDraft: (d: D) => void) => ReactNode;
+  /** Optional tab bar above the form, outside its scroll (the creative
+   *  dialog's Naming / Content, like the draft editor's tabs). */
+  formTabs?: ReactNode;
   /** Extra static metadata rows shown beneath the form. */
   fileInfoRows?: Array<[string, string | null]>;
   /**
@@ -103,6 +106,7 @@ export default function MediaEntityDialog<E extends MediaEntity, D extends Recor
   toDraft,
   diffPayload,
   renderForm,
+  formTabs,
   fileInfoRows,
   navId,
   versionNav,
@@ -426,6 +430,7 @@ export default function MediaEntityDialog<E extends MediaEntity, D extends Recor
               flexShrink: 0,
             }}
           >
+            {formTabs}
             <div className="media-entity-dialog__form-content flex-1 overflow-y-auto px-5 py-4">
               {renderForm(draft, setDraft)}
               {fileInfoRows && fileInfoRows.length > 0 ? (

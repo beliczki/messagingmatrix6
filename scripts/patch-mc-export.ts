@@ -36,6 +36,7 @@ import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, creatives } from "@/db/schema";
 import { patchSheetCells, readSheet } from "@/lib/xlsx-sheet-patch";
+import { exportRowDrift } from "@/lib/mc-export-columns";
 
 const SHEET = "Creative export";
 const KEY = "creative_id";
@@ -52,24 +53,8 @@ const WRITTEN: Record<string, (c: CreativeRow) => string> = {
   updated_at: (c) => c.updatedAt,
 };
 
-// The other columns of a target row that come straight from `creatives`
-// (matrix_status comes from messages, link is signed: neither is checked).
-const CHECKED: Record<string, (c: CreativeRow) => string> = {
-  mc: (c) => (c.mcNumber === null ? "" : `MC${c.mcNumber}${c.mcVariant ?? ""}`),
-  mc_number: (c) => (c.mcNumber === null ? "" : String(c.mcNumber)),
-  variant: (c) => c.mcVariant ?? "",
-  product: (c) => c.product ?? "",
-  brand: (c) => c.brand ?? "",
-  type: (c) => c.type ?? "",
-  visual_keyword: (c) => c.visualKeyword ?? "",
-  copy_keyword: (c) => c.copyKeyword ?? "",
-  banner_version: (c) => c.bannerVersion ?? "",
-  file_name: (c) => c.fileName ?? "",
-  format: (c) => c.fileFormat ?? "",
-  dimensions: (c) => c.fileDimensions ?? "",
-  file_size: (c) => c.fileSize ?? "",
-  drive_folder: (c) => c.driveFolderName ?? "",
-};
+// The other columns of a target row that come straight from `creatives` are
+// checked by exportRowDrift (src/lib/mc-export-columns.ts).
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -224,11 +209,7 @@ async function main() {
   for (const c of targets) {
     const row = sheetRows.get(c.id);
     if (!row) continue;
-    for (const [header, dbValue] of Object.entries(CHECKED)) {
-      if (!table.columns.has(header)) continue;
-      const sheetValue = row.get(header) ?? "";
-      if (sheetValue !== dbValue(c)) drift.push(`${c.id} ${header}: tábla "${sheetValue}" ≠ DB "${dbValue(c)}"`);
-    }
+    for (const d of exportRowDrift(row, c, table.columns)) drift.push(`${c.id} ${d}`);
   }
 
   // Warnings: rows the patch leaves as they are.

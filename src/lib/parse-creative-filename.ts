@@ -127,3 +127,14 @@ export function parseCreativeFilename(filename: string): ParsedCreative {
     familyKey,
   };
 }
+
+/**
+ * The released version (REBUILD_SPEC §21): the file name's `_nN`, the PMMID's
+ * `-n_`, 1 where the name has none (as the dialog header's version segments
+ * read it). Not `banner_version`: that is typed by hand, says something else on
+ * a few rows, and no upload has filled it since 2026-09.
+ */
+export function releasedVersion(fileName: string | null): number | null {
+  if (fileName === null) return null;
+  return parseCreativeFilename(fileName).version;
+}

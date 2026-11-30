@@ -48,6 +48,7 @@ import {
 } from "../src/db/schema";
 import { getActiveClient } from "../src/lib/active-client";
 import { ensureSecret, signTokenWith } from "../src/lib/public-shortcut";
+import { exportBannerVersion } from "../src/lib/mc-export-columns";
 
 // The two statuses that mean "this card is in a feed" — same set the export
 // panel serves from (FeedExportPanel.tsx SERVING_STATUSES).
@@ -472,7 +473,7 @@ async function main() {
     c.type ?? "",
     c.visualKeyword ?? "",
     c.copyKeyword ?? "",
-    c.bannerVersion ?? "",
+    exportBannerVersion(c),
     c.fileName ?? "",
     c.fileFormat ?? "",
     c.fileDimensions ?? "",

@@ -5,7 +5,8 @@ import MediaEntityDialog, {
   formatBytes,
   type UploadedFile,
 } from "../_components/MediaEntityDialog";
-import { parseCreativeFilename } from "@/lib/parse-creative-filename";
+import TabBtn from "../_components/TabBtn";
+import { parseCreativeFilename, releasedVersion } from "@/lib/parse-creative-filename";
 import { Icon } from "@/app/_icons/Icon";
 import {
   driveFileUrl,
@@ -46,7 +47,6 @@ type Draft = {
   product: string;
   type: string;
   template: string;
-  bannerVersion: string;
   visualKeyword: string;
   copyKeyword: string;
   mcNumber: string;
@@ -61,7 +61,6 @@ function toDraft(c: Creative): Draft {
     product: c.product ?? "",
     type: c.type ?? "",
     template: c.template ?? "",
-    bannerVersion: c.bannerVersion ?? "",
     visualKeyword: c.visualKeyword ?? "",
     copyKeyword: c.copyKeyword ?? "",
     mcNumber: c.mcNumber !== null ? String(c.mcNumber) : "",
@@ -77,9 +76,6 @@ function diffPayload(snapshot: Creative, draft: Draft): Record<string, unknown> 
   if ((snapshot.product ?? "") !== draft.product) out.product = draft.product || null;
   if ((snapshot.type ?? "") !== draft.type) out.type = draft.type || null;
   if ((snapshot.template ?? "") !== draft.template) out.template = draft.template || null;
-  if ((snapshot.bannerVersion ?? "") !== draft.bannerVersion) {
-    out.bannerVersion = draft.bannerVersion || null;
-  }
   if ((snapshot.visualKeyword ?? "") !== draft.visualKeyword) {
     out.visualKeyword = draft.visualKeyword || null;
   }
@@ -130,6 +126,9 @@ export default function CreativeDetailDialog({
   useEffect(() => {
     setSelectedVersionId(null);
   }, [creative.id]);
+  // Naming first, like a placed card in the draft editor. Kept across
+  // prev/next and version switches, as the autosave toggle is.
+  const [tab, setTab] = useState<"naming" | "content">("naming");
 
   const current =
     (selectedVersionId !== null
@@ -151,6 +150,7 @@ export default function CreativeDetailDialog({
   if (current.archivedAt) {
     fileInfoRows.push(["Archived", new Date(current.archivedAt).toLocaleString()]);
   }
+  const released = releasedVersion(current.fileName);
 
   return (
     <MediaEntityDialog<Creative, Draft>
@@ -184,73 +184,101 @@ export default function CreativeDetailDialog({
       toDraft={toDraft}
       diffPayload={diffPayload}
       fileInfoRows={fileInfoRows}
-      renderForm={(draft, setDraft) => (
-        <div className="form-grid grid grid-cols-2 gap-x-3 gap-y-2">
-          <DraftField label="Brand">
-            <input value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="Product">
-            <input value={draft.product} onChange={(e) => setDraft({ ...draft, product: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="Type">
-            <input value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="Template">
-            <input value={draft.template} onChange={(e) => setDraft({ ...draft, template: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="Released version">
-            <input value={draft.bannerVersion} onChange={(e) => setDraft({ ...draft, bannerVersion: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="Visual keyword">
-            <input value={draft.visualKeyword} onChange={(e) => setDraft({ ...draft, visualKeyword: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="Copy keyword">
-            <input value={draft.copyKeyword} onChange={(e) => setDraft({ ...draft, copyKeyword: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="MC number">
-            <input value={draft.mcNumber} onChange={(e) => setDraft({ ...draft, mcNumber: e.target.value })} className={inputCls} />
-          </DraftField>
-          <DraftField label="MC variant">
-            <input value={draft.mcVariant} onChange={(e) => setDraft({ ...draft, mcVariant: e.target.value })} className={inputCls} />
-          </DraftField>
-          <div className="col-span-2">
-            <DraftField label="Drive parent folder link">
+      formTabs={
+        <nav className="creative-detail__tabs tab-bar flex h-10 shrink-0 items-stretch border-b border-slate-100 bg-slate-50 px-2">
+          <TabBtn active={tab === "naming"} onClick={() => setTab("naming")} icon={<Icon name="tag" className="size-3.5" />}>
+            Naming
+          </TabBtn>
+          <TabBtn active={tab === "content"} onClick={() => setTab("content")} icon={<Icon name="file-text" className="size-3.5" />}>
+            Content
+          </TabBtn>
+        </nav>
+      }
+      renderForm={(draft, setDraft) =>
+        tab === "content" ? (
+          <div className="form-grid grid grid-cols-2 gap-x-3 gap-y-2">
+            <div className="col-span-2">
+              <DraftField label="Visual keyword">
+                <input value={draft.visualKeyword} onChange={(e) => setDraft({ ...draft, visualKeyword: e.target.value })} className={inputCls} />
+              </DraftField>
+            </div>
+            <div className="col-span-2">
+              <DraftField label="Copy keyword">
+                <input value={draft.copyKeyword} onChange={(e) => setDraft({ ...draft, copyKeyword: e.target.value })} className={inputCls} />
+              </DraftField>
+            </div>
+            <ImageReading creative={current} />
+          </div>
+        ) : (
+          <div className="form-grid grid grid-cols-2 gap-x-3 gap-y-2">
+            <DraftField label="Brand">
+              <input value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.target.value })} className={inputCls} />
+            </DraftField>
+            <DraftField label="Product">
+              <input value={draft.product} onChange={(e) => setDraft({ ...draft, product: e.target.value })} className={inputCls} />
+            </DraftField>
+            <DraftField label="Type">
+              <input value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })} className={inputCls} />
+            </DraftField>
+            <DraftField label="Released version">
+              {/* The file name's _nN (REBUILD_SPEC §21), not the hand-typed
+                  banner_version, which no upload has filled since 2026-09. */}
               <input
-                value={draft.driveFolderUrl}
-                onChange={(e) =>
-                  setDraft({ ...draft, driveFolderUrl: e.target.value })
-                }
-                placeholder="https://drive.google.com/drive/folders/…"
-                className={
-                  draft.driveFolderUrl.trim() !== "" &&
-                  parseDriveFolderId(draft.driveFolderUrl) === null
-                    ? `${inputCls} border-red-400`
-                    : inputCls
-                }
+                disabled
+                value={released === null ? "" : `n${released}`}
+                title="From the file name's _nN. Not editable."
+                className="creative-detail__released-version input-box w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs text-slate-500 disabled:cursor-not-allowed"
               />
             </DraftField>
-            <DriveLinks creative={current} />
-          </div>
-          <div className="col-span-2">
-            <DraftField label="Comment">
-              <textarea
-                value={draft.comment}
-                onChange={(e) => setDraft({ ...draft, comment: e.target.value })}
-                rows={3}
-                className={inputCls}
-              />
+            <div className="col-span-2">
+              <DraftField label="Template">
+                <input value={draft.template} onChange={(e) => setDraft({ ...draft, template: e.target.value })} className={inputCls} />
+              </DraftField>
+            </div>
+            <DraftField label="MC number">
+              <input value={draft.mcNumber} onChange={(e) => setDraft({ ...draft, mcNumber: e.target.value })} className={inputCls} />
             </DraftField>
+            <DraftField label="MC variant">
+              <input value={draft.mcVariant} onChange={(e) => setDraft({ ...draft, mcVariant: e.target.value })} className={inputCls} />
+            </DraftField>
+            <div className="col-span-2">
+              <DraftField label="Drive parent folder link">
+                <input
+                  value={draft.driveFolderUrl}
+                  onChange={(e) =>
+                    setDraft({ ...draft, driveFolderUrl: e.target.value })
+                  }
+                  placeholder="https://drive.google.com/drive/folders/…"
+                  className={
+                    draft.driveFolderUrl.trim() !== "" &&
+                    parseDriveFolderId(draft.driveFolderUrl) === null
+                      ? `${inputCls} border-red-400`
+                      : inputCls
+                  }
+                />
+              </DraftField>
+              <DriveLinks creative={current} />
+            </div>
+            <div className="col-span-2">
+              <DraftField label="Comment">
+                <textarea
+                  value={draft.comment}
+                  onChange={(e) => setDraft({ ...draft, comment: e.target.value })}
+                  rows={3}
+                  className={inputCls}
+                />
+              </DraftField>
+            </div>
           </div>
-          <ImageReading creative={current} />
-        </div>
-      )}
+        )
+      }
     />
   );
 }
 
 /** What was read off the picture itself — the words on it, and a description.
  *  Read-only on purpose: it is a machine reading with a date on it, not a field
- *  to edit. What a person wants to add belongs in Comment, above. */
+ *  to edit. What a person wants to add belongs in Comment, on Naming. */
 function ImageReading({ creative }: { creative: Creative }) {
   if (!creative.imageText && !creative.imageDescription) return null;
   return (

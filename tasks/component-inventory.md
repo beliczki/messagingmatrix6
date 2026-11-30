@@ -107,6 +107,7 @@ Ezek minden képernyőn ismétlődnek. **Ezeknek lesz a legtöbb haszna ha kül�
 | `media-entity-dialog__title-block` | Title + subtitle stack a header-ben | – | – |
 | `media-entity-dialog__status-dot` | Állapot-pötty a cím előtt (a globális `status-dot`, `size-2.5`, mint a `message-editor__status-dot`): élő = `status-dot--active`, archivált = `status-dot--inactive`; a régi Active/Archived `status-badge` helyén (2026-11-27) | – | – |
 | `media-entity-dialog__title--mc` | A cím MC-címke (`MC130a`, kreatívnál): `font-mono text-base`, mint a `message-editor__mc-label`; MC nélkül a fájlnév marad | – | – |
+| `creative-detail__released-version` | A kreatív dialógus Naming fülén a Released version: `disabled` mező, a fájlnév `_nN`-je (`releasedVersion`), nem a kézzel írt `banner_version` (2026-11-30). A Naming fül többi read-only mezőjének mintája (`bg-slate-50 text-slate-500 disabled:cursor-not-allowed`) | – | – |
 | `media-entity-dialog__versions` / `__version` | Kreatív verziócsalád szegmentált gombsorként (`n5 n6`, a fájlnév `_nN`-jéből), a globális `tab-bar tab-bar--segmented` + `tab-bar__tab` / `--active` rétegen, mint a `draft-variants__list`; egy verziónál is látszik. A régi `nav-stepper` (`‹ 6 · 2/2 ›`) helyén (2026-11-27) | – | – |
 | `media-entity-dialog__nav-prev` / `__nav-next` / `__nav-counter` | Stepper bal/jobb chevron + N/M számláló | – | szemantikailag `nav-stepper` réteg fölött |
 | `media-entity-dialog__autosave-toggle` | Autosave checkbox + label (slate-900 active) | – | – |
@@ -187,8 +188,8 @@ Ezek minden képernyőn ismétlődnek. **Ezeknek lesz a legtöbb haszna ha kül�
 | `modal__header` | Sticky header sáv | MessageEditor 347–440, UploadDialog | – |
 | `modal__body` | Scrollable belső | – | – |
 | `modal__close` | X gomb | – | – |
-| `tab-bar` | Vízszintes tab nav | MessageEditor 5 tab | – |
-| `tab-bar__tab` | Egy tab gomb | MessageEditor `TabBtn` 583–608 | – |
+| `tab-bar` | Vízszintes tab nav | MessageEditor 5 tab; a kreatív dialógus Naming/Content füle (`creative-detail__tabs`, a `MediaEntityDialog` `formTabs` helyén, 2026-11-30) | – |
+| `tab-bar__tab` | Egy tab gomb | `_components/TabBtn.tsx` (a MessageEditorból kiemelve 2026-11-30; a kreatív dialógus is ezt használja) | – |
 | `tab-bar__tab--active` | Aktív tab | – | – |
 | `nav-stepper` | "Prev / N / Next" navigátor | MessageEditor header, TemplateEditor MC stepper (a MediaEntityDialog verzióléptetője 2026-11-27 óta `media-entity-dialog__versions`) | inline duplikátum |
 | `nav-stepper__btn` | Bal/jobb chevron gomb | – | – |
@@ -348,7 +349,7 @@ Ezek minden képernyőn ismétlődnek. **Ezeknek lesz a legtöbb haszna ha kül�
 | Manual Save / Cancel gombok | `toolbar-btn--primary` / `toolbar-btn` | – |
 | Close (X) gomb | `modal__close` | – |
 | Tab bar | `tab-bar` (globalis) | – |
-| Tab gomb (`TabBtn`) | `tab-bar__tab` | 583–608 |
+| Tab gomb (`TabBtn`) | `tab-bar__tab` | `_components/TabBtn.tsx` |
 | Aktív tab | `tab-bar__tab--active` | – |
 | Tab content area | `message-editor__body` | – |
 | Draggable divider | `divider-handle--vertical` / `--horizontal` (globalis) | – |

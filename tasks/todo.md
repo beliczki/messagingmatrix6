@@ -2108,7 +2108,7 @@ A böngészőben látszott: egy második MC ÉS-sel 0 találatot ad, és a telje
 - Megfigyelés: a 332b n2 1080x1080-as méretén „Ne add fel **a céljaid**…”, a többi öt méreten „…**az álmaid**…” áll. A tő a többségi szöveget kapta; a kreatív maga következetlen.
 - A 302a–e (George-funkciók) főcíme mind az öt variánson „Tőlünk nem csak egy számlát kapsz.” (képen ellenőrizve, ez a nagy sor), így a `v7rV6pDo_1wp` share-ben nincs főcím-opció; a variánsokat az `mc:302a`… opciók választják szét.
 
-## 2026-11-30 — Kreatív dialógus: Naming/Content fül, released version; kulcsszavak és Headline a share szűrőben (TERV, Robi döntésére vár)
+## 2026-11-30 — Kreatív dialógus: Naming/Content fül, released version; kulcsszavak és Headline a share szűrőben (TERV, review alatt)
 
 Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője alapján):
 - A Released version minden kép- és videókreatívnál mutassa az nX-et (itt n4).
@@ -2178,8 +2178,21 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
   - Utána snapshot-overlay a share-eken, csak ezekre a mezőkre, csere nélkül.
 - [ ] **5. Lezárás.** Verzióemelés, deploy mindkét tenantra (Robi szavára).
 
-**Nyitott döntések (Robi):**
-- **D1** — a Headline saját mező legyen, vagy mindig a 2. sor?
-- **D2** — a Released version a fájlnévből jöjjön csak olvashatóan, vagy maradjon kézi mező visszatöltve?
-- **D3** — a 3100 fájlnév-szelet visual keyword felülírható?
-- **D4** — én csináljam a 752 tövet szakaszosan, vagy párhuzamos subagentek?
+**Döntések (Robi, 2026-11-30):**
+- **D1** — saját Headline mező (`creatives.headline`), a Content fülön szerkeszthető.
+- **D2** — a Released version a fájlnévből jön, csak olvasható.
+- **D3** — mind a 3100 fájlnév-szelet visual keyword felülírható.
+- **D4** — a 752 tövet én csinálom, szakaszosan; az első adag után mintalista Robinak.
+- [ ] Tervezési review: `~/agent-bus/requests/20261130-1350-mm6-creative-headline-keywords.md`.
+  - **Chief Architect: OK with changes.** Beépítve:
+    1. A `0020` migráció a `0019`-re épül, main-ből generálva.
+    2. **Mechanizmus-javítás a Released versionre.** Egy helper, `releasedVersion(creative)` a fájlnév `_nN`-jéből. Ezt használja a dialógus ÉS a két export (`gen-mc-export.ts:451`, `patch-mc-export.ts:66`); ma mindkét export üres értéket ír a 862 sorra. Piros teszt: `_n4` a fájlnévben, `banner_version` NULL. A 4 `02`/`2` sornál a fájlnév nyer.
+    3. **Második testvér-hiba.** Az `import-xlsx.ts:439` a „Visual_description” oszlopot a `copy_keyword`-be írja. Az új jelentés (kulcskifejezés) mellett ez szennyezné a mezőt, ezért a 3. szeletben ez a megfeleltetés kikerül.
+    4. **Kifelé egyirányú ajtó.** A kliens-exportokban a `visual_keyword` oszlop jelentése megváltozik (fájlnév-szelet → képi kulcsszó). Ezt a következő export előtt Robinak jelezni kell. Az írás az entity útján megy (`updateCreative` + audit a before-értékkel); egy száraz soron ellenőrizve.
+    5. **Sorrend a 4. szeletben.** Előbb a ma írt 849 főcím átmásolása a `headline`-ba és ellenőrzése, csak utána a `visual_keyword` átírása.
+    6. **Olvasás és szűrés.** Keyset lapozás id szerint, a száraz futás előtt assert: count = 3976. Minden olvasás és írás `erste` tenantra szűrve; ellenőrzés, hogy telekom-sor 0 változik.
+    7. A 120 eltérő leírású tő külön listán megy a mintában (⚑).
+    8. **Snapshot-overlay.** Előtte a before-snapshot mentése, csak a 3 mező változik, és csak Robi szavára a minta után.
+    9. Az 1. és 2. szelet (kétirányú) mehet előbb.
+  - Codex: fut.
+- [ ] Mintalista az 1. adagról (101 tő, 7 ⚑, 19 olvasatlan): Robi jóváhagyására vár.

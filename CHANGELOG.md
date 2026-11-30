@@ -5,6 +5,20 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.141.0] — 2026-11-30
+
+### Added
+- The public share page's filter offers what is worth filtering on: clicking into it lists the
+  share's MCs (`mc:412a`), audience and topic keys (`a:`, `t:`), products and visual keywords, each
+  with how many items the grid would show after picking it. Typing narrows the list; a pick writes
+  the token into the filter (arrow keys and Enter work too). Counts follow the filter already typed
+  and the Size / Commented only filters; an option that would leave nothing, change nothing or bring
+  every item back is not offered.
+
+### Fixed
+- On a share that holds library assets, any filter text no longer hides every asset: the filter now
+  reads an asset's file name, product, type, visual keyword, format and size, as it does a creative's.
+
 ## [6.140.0] — 2026-11-27
 
 ### Changed

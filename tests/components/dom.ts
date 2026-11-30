@@ -16,6 +16,11 @@ if (!("ResizeObserver" in globalThis)) {
   };
 }
 
+// Nor scrolling: a listbox keeps its highlighted option in view with it.
+if (typeof Element.prototype.scrollIntoView !== "function") {
+  (Element.prototype as { scrollIntoView: () => void }).scrollIntoView = () => {};
+}
+
 export function mount(node: ReactNode) {
   const container = document.createElement("div");
   document.body.appendChild(container);

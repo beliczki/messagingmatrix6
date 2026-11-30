@@ -2284,6 +2284,104 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
   - Assert: a before és az after csak a 3 mezőben tér el. Csere nincs, a `generatedAt` marad.
   - Tesztek (Codex): snapshot-visszaállítás; közbeeső szerkesztésnél a visszaállítás kihagy; tenant-izoláció; a többi metadata érintetlen.
 
+**A 4. szelet előkészítése: író, visszaállítás, overlay, tesztek (Robi, 2026-11-30: „Yes, start prep”; élő írás nincs)**
+- **Touches:** a fenti 4. és 5. szelet „Előtte kész” pontjai és a „Visszaállítási eljárás”. Kód: két új lib-modul, két vékony CLI, két integrációs tesztfájl. Az `updateCreative`, a `writeAudit` és a share-oldal kódja nem változik. Szemantikai modell nincs.
+- **Door:** kétirányú. Csak kód és a teszt-DB (`env -u DATABASE_URL`). A CLI-ket élő DB-n nem futtatom.
+- **Seam:**
+  - `applyCreativeFields(clientId, changes, { runId, dry })`;
+  - `restoreCreativeFieldRun(clientId, runId, { restoreRunId, dry })`;
+  - `overlayShareFields(clientId, shareId, { runId, dry })`;
+  - `restoreShareOverlayRun(clientId, runId, { restoreRunId, dry })`.
+- **Audit-forma:**
+  - A `before` a teljes sor; az `after` a teljes új sor és mellette a `runId` (külön kulcs).
+  - A kreatív PATCH ugyanezt a formát írja. A History fiók a legfrissebb bejegyzés `after.version`-jéből veszi a mentés verzióját, a „Restore” gombja a `pickWritable`-n át csak írható mezőt küld, így a `runId` nem zavar.
+  - A share-overlay `before`-ja a teljes metadata-szöveg, az `after`-je a futás id-ja, az írt szöveg md5-je (Postgresben számolva) és a mezőlista.
+- **Szabályok:**
+  - Az író előbb az egész adagot ellenőrzi, és csak utána ír.
+  - Leáll írás nélkül, ha:
+    - egy id nem ennek a kliensnek a sora (így néz ki egy telekom-id);
+    - archivált a sor;
+    - egy id kétszer szerepel;
+    - üres string érkezik (főcím híján `NULL` jár);
+    - a `runId` már használt;
+    - a verzió-ütközés az adag 1%-a fölött van.
+  - Írás közben az 1% fölötti ütközés megállítja a maradékot.
+  - Soronként egy tranzakció: before-olvasás, `updateCreative` (CAS), `writeAudit`.
+  - A visszaállítás mezőnként dolgozik. Ha a mező most is a futás értéke, visszaírja a before-t. Ha már a before-on áll, nem nyúl hozzá. Minden más esetben ütközésként listázza, és nem nyúl hozzá. A saját auditja saját `runId`-t kap; a második futás 0 változás.
+  - Az audit-olvasás keyset lapozással megy az `audit_log.id`-n (`db-reads.md`).
+- **Prediction:** minden új teszt előbb piros (a modul hiánya), aztán zöld. A meglévő 1419 teszt változatlanul zöld. Ismeretlen: hogy a `LIKE` előszűrő elég gyors-e az élő `audit_log`-on; élőben a CLI kiírja a futás idejét.
+- [x] P1 piros tesztek a kreatív-íróra és -visszaállításra:
+  - írás, verzió +1, audit `runId`-vel, régi verzióra mentés elutasítva;
+  - visszaállítás az eredetire, és a második futás 0;
+  - közbeeső szerkesztés: a mező kimarad és listázódik, a többi mező visszaáll;
+  - telekom-id az adagban: leállás írás nélkül; a telekom kliens futása nem látja az erste audit sorait;
+  - 1% fölött leállás; az audit hibája a kreatív-írást is visszagörgeti;
+  - a többi oszlop érintetlen;
+  - üres string és újrahasznált `runId` elutasítva.
+- [x] P2 `src/lib/creative-field-run.ts`, amíg zöld nem lesz. 14 teszt; előbb a modul hiánya miatt piros.
+- [x] P3 piros tesztek a share-overlayre és -visszaállításra:
+  - a 3 mező az élő sorból kerül be, a többi metadata (és a `generatedAt`) változatlan;
+  - a visszaállítás bájtra az eredeti szöveget adja, és a második futás 0;
+  - közbeeső változás: kihagyja;
+  - tenant: más kliens share-je `not_found`;
+  - az audit hibája visszagörgeti a share-t.
+- [x] P4 `src/lib/share-field-overlay.ts`, amíg zöld nem lesz. 8 teszt. Eltérés a tervtől: más kliens share-je nem `not_found`, hanem leállítja az egész adagot (egy tranzakció), írás nélkül, ahogy a kreatív-író is.
+- [x] P5 CLI-k:
+  - `scripts/creative-fields.ts apply|restore`;
+  - `scripts/share-field-overlay.ts apply|restore`;
+  - alapból száraz futás, élesen csak `--live`.
+  - Füstpróba a teszt-DB-n.
+- [x] P6 `tsc`, lint, `npm test`; friss kontextusú Codex-review (implementáció + security) a négy függvényről és a két CLI-ről; review-szakasz; commit (push nélkül).
+  - [x] Codex, 1. kör: **Stop** (`~/agent-bus/requests/20261130-2110-mm6-slice4-restore-review.md`, a válasz mellette `.codex.md`). Javítva:
+    1. **Futás-id verseny.** Az id-ellenőrzés a tranzakción kívül volt: két egyszerre induló futás ugyanazzal az id-val írhatott, és a visszaállítás ezt már nem tudta szétválasztani.
+       - Új `claimRun`: tranzakciós advisory lock az id-n (`pg_advisory_xact_lock(hashtext(…))`), alatta ellenőrzi és megírja a foglaló audit sort (`entityId = run:<id>`, `action = bulk_update`). A második foglalás megvárja az elsőt, megtalálja a sorát, és elutasítva.
+       - A `runIdUsed` most pontosan ezt a sort keresi (`LIKE` nélkül), így a beágyazott `runId` kulcs sem téveszti meg (Codex 4. megjegyzése).
+       - Kreatív-író és -visszaállítás: a foglalás az első írás előtt, külön commitolva. Egy félúton leálló futás megtartja az id-ját, az írt sorai visszaállíthatók.
+       - Share-overlay és -visszaállítás: a foglalás az adag tranzakciójában van, így visszagörgetésnél az id is felszabadul.
+    2. **A leállt adag 0-val lépett ki.** Most mindkét CLI 2-vel lép ki, ha az adag leállt, vagy a visszaállítás ütközést vagy hiányzó sort hagyott. Hiba esetén továbbra is 1.
+    3. **Hiányzó tesztek**, most megvannak:
+       - írás közben keletkező ütközés: 101 sor, a 0. sor után az 50. és a 60. szerkesztve. Leáll a 60.-nál, a 0–49 és 51–59 marad (auditálva), a 61–100 érintetlen, a visszaállítás mindet visszaadja;
+       - lapozás 500 fölött (505 sor);
+       - beágyazott `runId`;
+       - determinisztikus párhuzamossági teszt az írónak, a kreatív-visszaállításnak és az overlaynek: a foglalás nyitott tranzakcióban tartva, `waitForLockWaiter`, elengedés, „already used”, írás nincs.
+       - Az audit-hiba tesztek most csak a sor auditját buktatják, nem a foglalásét.
+    - Mutációs próbák, mind piros, majd visszaállítva:
+      - lapozás nélkül → az 505-ös teszt;
+      - advisory lock nélkül → pontosan a két kreatív párhuzamossági teszt;
+      - írás közbeni leállás nélkül → a közbeeső-ütközés teszt;
+      - `LIKE`-os foglalás-keresés → a beágyazott-kulcs teszt;
+      - overlay foglalás nélkül → a share párhuzamossági teszt.
+    - 19 + 9 teszt zöld; `tsc` tiszta; lint az alapvonalon (0 hiba, 136 figyelmeztetés).
+  - [x] Codex, 2. kör: **OK with changes** (`~/agent-bus/requests/20261130-2130-mm6-slice4-restore-review-r2.md`, a válasz mellette `.codex.md`). A futás-id verseny szerinte zárva: a `claimRun` mind a négy belépési pontot sorba állítja, a `hashtext`-ütközés csak várakozást okoz, duplikált id-t nem. Beépítve:
+    1. **Párhuzamossági teszt a share-visszaállításra is**, így most mind a négy belépési pontnak van ilyen tesztje. Mutációval ellenőrizve: foglalás nélkül piros.
+    2. **A kreatív-író megtartja a foglalást**, ha a sora elbukik: a teszt ezt is nézi (ugyanaz az id utána „already used”).
+    3. **A CLI kilépési kódjai**, füstpróba a teszt-DB-n:
+       - leállt adag → 2; sikeres írás → 0; újrahasznált id → 1;
+       - kreatív-visszaállítás ütközéssel → 2 (másodszor is 2);
+       - overlay → 0; share-visszaállítás ütközéssel → 2, ütközés nélkül → 0;
+       - a teszt-DB utána kiürítve.
+    4. **Előfeltételek a kódban leírva:**
+       - a kreatív-foglalás csak tranzakción kívül hívva commitol azonnal;
+       - a visszaállítás csak a lezárt vagy leállt futás után indulhat, mert a futás audit-sorait egyszer, az elején olvassa.
+  - Végső állapot: 19 + 10 teszt zöld. A teljes csomag (az utolsó teszt-hozzáadás előtt): 151 fájl, 1447 teszt, mind zöld. `tsc` tiszta; lint az alapvonalon (0 hiba, 136 figyelmeztetés).
+- [ ] **Robi döntése (Codex 2. kör): mit mutasson a felület a futás nyomából.**
+  - **History fiók.** A futás audit sora a teljes sor mellett a `runId`-t is viszi. A fiók diffje (`EntityHistoryDrawer.tsx`, `HIDDEN_DIFF_KEYS`) minden kulcsot összevet, így az író sora mellett megjelenik egy „runId ∅ → s4-batch1” sor, a visszaállítás sora mellett a `runId` és a `restoreOf` is.
+  - **Dashboard-aktivitás.** A foglaló sor egy `bulk_update` a `creatives` (vagy `share_galleries`) alatt, felhasználó nélkül, futásonként egy, akkor is, ha a futás semmit nem írt.
+  - **Changelog fül.** A foglaló sor így jelenik meg: `bulk_update creatives/run:<id>`.
+  - Javaslatom: maradjon így. A „runId” sor megmondja, melyik futás írta a mezőt; a foglaló sor futásonként egy. A másik lehetőség egy sor: a `runId` és a `restoreOf` bekerül a `HIDDEN_DIFF_KEYS`-be.
+
+**Review — a 4. szelet előkészítése (2026-11-30)**
+- **A jóslatból bejött:**
+  - minden új teszt előbb piros volt, aztán zöld;
+  - a meglévő tesztek zöldek maradtak (1441 → 1447, a különbség az új tesztek).
+- **Nem láttam előre:** a futás-id versenyt.
+  - Az „id használt?” ellenőrzés a tranzakción kívül volt, és a tervben sem szerepelt, hogy két futás ugyanazzal az id-val indulhat. Codex 1. köre fogta meg.
+  - A mechanizmus-javítás a foglalás, egy helyen, a `claimRun`-ban: lock, ellenőrzés és írás egy egységben. Ez egyszerre zárta a beágyazott-kulcsos téves egyezést is.
+- **Ismeretlen maradt:** milyen gyors a `LIKE` előszűrő az élő `audit_log`-on. Élőben a CLI kiírja a futásidőt.
+- **Lecke-javaslat (Robi dönt):** egy „egyszer használható azonosító” ellenőrzése mindig ugyanabban a zárban történjen, mint a foglalás. Ide illik a `~/.agents/standards/db-reads.md` mellé egy sor („check-then-write egy id-re: advisory xact lock vagy unique index, és determinisztikus párhuzamossági teszt `waitForLockWaiter`-rel”).
+- **Mellékes lelet, nem javítva:** a képolvasás és a manifest audit sorai részleges objektumot írnak `version` nélkül, ezért ezeknél az entitásoknál a History fiók Restore gombja nem működik.
+- **Élő írás nem volt.** A 4. szelet adagjai és az 5. szelet overlay-e csak Robi szavára indulnak, a minta jóváhagyása után.
+
 **Döntések (Robi, 2026-11-30):**
 - **D1** — saját Headline mező (`creatives.headline`), a Content fülön szerkeszthető.
 - **D2** — a Released version a fájlnévből jön, csak olvasható.

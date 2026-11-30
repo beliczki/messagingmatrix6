@@ -2103,12 +2103,12 @@ A böngészőben látszott: egy második MC ÉS-sel 0 találatot ad, és a telje
 - [x] Share-frissítés 24 share-en, mindegyiknél előbb snapshot↔élő mező-diff és csere-előnézet: 19-nél csak a most írt mezők (és a korábbi kepleltar-olvasások) különböztek; 5-nél még láthatatlan vagy javító mezők is (Drive-mappa neve, amit az oldal úgyis élőben old fel; fájlméret; a 417a hiányzó `1080x1920` mérete). Csere egyiknél sem. `view_count` egyik Erste share-en sem változott.
 - [x] Ellenőrzés a share saját kódjával (`shareFilterSources` + `filterSuggestions`): 9 share kínál főcím-opciókat. A többiben minden kreatív főcíme ugyanaz (egykampányos share), ott az opció semmit nem szűkítene, ezért a 6.141.0 szabálya elrejti.
 - [x] **A 9 „cserélős” share: csak a főcím-mezők, csere nélkül** (Robi: „nem kell n1 n2”). Ezeken a normál frissítés n1→n2 cserét is hozott volna, ezért nem frissítettem őket: `2814IuKIN7z9`, `DW2ykPl6EeGz`, `rZB-_QslFT4W`, `LNS3nfdXCvhE`, `bDC1JwRPqY0U`, `nySseLd4dGTx`, `se11AoDRketQ`, `WwGnCYArBKVr`, `KrXmeSmdUjUq`. Helyette a snapshot mind a 225 kreatívjába csak a `visualKeyword`, `imageText`, `imageDescription`, `imageReadAt`, `imageReadModel` került át az élő sorból, és csak ahol a snapshotban üres volt. Semmi más nem változott: nincs csere, a `version` és a `generatedAt` maradt. Egy tranzakció, 9 audit sor (`share_galleries`, 2026-11-30 13:17:26 UTC, `headlinesOnly: true`). Ismételt száraz futás: 0 eltérés; `view_count` nem változott. Főcím-opciót most 4 kínál: `2814IuKIN7z9` (16 főcím), `rZB-_QslFT4W`, `LNS3nfdXCvhE`, `nySseLd4dGTx` (2-2). A másik 5 egyfőcímes, ott az opció rejtve marad.
-- [ ] **Nyitott, Robi döntése:** `07nTfYNZSuJb` és `WYs4WUUYouoY` 195 kreatívján a `visual_keyword` fájlnév-szelet (pl. `calculator_mockup_auto`), nem üres, ezért nem írtam felül.
+- [ ] **Nyitott, Robi döntése:** `07nTfYNZSuJb` és `WYs4WUUYouoY` 195 kreatívján a `visual_keyword` fájlnév-szelet (pl. `calculator_mockup_auto`), nem üres, ezért nem írtam felül. → Robi D3-ja (lent) szerint felülírható; a kreatív-dialógus tervének 4. szelete viszi.
 - Nincs főcím: a 419a–d (Babaváró PMax) képein nincs szöveg, és a mátrix-cellán meg a brief-dián sincs; a 12 sor csak képszöveget („Nincs szöveg a képen.”) és leírást kapott.
 - Megfigyelés: a 332b n2 1080x1080-as méretén „Ne add fel **a céljaid**…”, a többi öt méreten „…**az álmaid**…” áll. A tő a többségi szöveget kapta; a kreatív maga következetlen.
 - A 302a–e (George-funkciók) főcíme mind az öt variánson „Tőlünk nem csak egy számlát kapsz.” (képen ellenőrizve, ez a nagy sor), így a `v7rV6pDo_1wp` share-ben nincs főcím-opció; a variánsokat az `mc:302a`… opciók választják szét.
 
-## 2026-11-30 — Kreatív dialógus: Naming/Content fül, released version; kulcsszavak és Headline a share szűrőben (TERV, review alatt)
+## 2026-11-30 — Kreatív dialógus: Naming/Content fül, released version; kulcsszavak és Headline a share szűrőben (TERV, 2. review-kör)
 
 Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője alapján):
 - A Released version minden kép- és videókreatívnál mutassa az nX-et (itt n4).
@@ -2143,47 +2143,115 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
   - 120 tőben a méretek leírása eltér egymástól.
 
 **Door:**
-- A kód kétirányú.
-- Az adat élesben kétirányú: a before-értékek az `audit_log`-ban.
-- Új oszlop esetén (D1) séma-migráció: tervezési review (Codex + Chief Architect), minor bump.
+- **Kód:** kétirányú (`git revert`, push, deploy).
+- **Séma (3. szelet):** additív, nullable `creatives.headline`. A visszaút: az oszlop marad, csak a kód megy vissza. A `DROP COLUMN` nem visszaút: feltöltés után adatot töröl, és eltöri azt a tenantot, amelyik még az új kódot futtatja.
+- **Élő adat (4. szelet) és share-snapshotok (5. szelet): egyirányú** (Codex). Blast radius: 3976 aktív Erste kreatív három mezője (`headline`, `visual_keyword`, `copy_keyword`) és a share-ek nyilvános oldala. Az audit before-értékei ettől még nem tesznek kétirányúvá. A visszaállítás egy tesztelt, ütközést figyelő eljárás (lent), és az élő futás előtt kész.
+- **Kifelé:** a kliens-exportban a `visual_keyword` oszlop jelentése megváltozik (fájlnév-szelet → képi kulcsszó). Robinak a következő export előtt szólni kell.
+- Tervezési review: Codex + Chief Architect. Minden deploy előtt minor bump.
 
 **Prediction:**
-- A 332c n4 dialógusa Naming fülön nyílik, a Released version mezőben `n4`. A Content fülön a képi kulcsszó, a copy keyword és az olvasás.
+- A 332c n4 dialógusa Naming fülön nyílik, a Released version mezőben `n4`. A Content fülön a Headline, a képi kulcsszó, a copy keyword és az olvasás.
 - A q8kq legördülőjében „Keyword & Keyphrase” (képi kulcsszavak + kulcskifejezések) és „Headline” szekció van.
-- Nem változik: az asset dialógus, a mentés/autosave/ütközés útja, a share tokenek nyelve.
-- Teszt: `share-filter-suggestions` egységteszt (új kind, címke); a dialógusra a meglévő tesztek, és egy kattintás a dev szerveren.
-- Ismeretlen: a 99 olvasatlan tő tartalma.
+- Nem változik: az asset dialógus, a mentés/autosave/ütközés útja, a share tokenek nyelve, a telekom kreatívok.
+- Ismeretlen: a 99 olvasatlan tő tartalma; hány sor ütközik az írásnál.
 
-**Seam:** `filterSuggestions` / `shareFilterSources` (tiszta függvények), a dialógusnál `CreativeDetailDialog` render.
+**Seam:** `releasedVersion`, `filterSuggestions` / `shareFilterSources` (tiszta függvények); a `CreativeDetailDialog` render; a kreatív PATCH route és az MCP `creative_update` (integráció).
 
-**Szeletek** (1 és 2 független egymástól; 3 a D1 után; 4 a 3 után):
-- [ ] **1. Dialógus.**
+**Adat-szabály (Codex: a méretek közt nem másolok vakon):**
+- A `headline` kreatívonként jön, a kreatív saját olvasásából. A tő közös értékét csak ott kapja meg, ahol az benne van a kreatív saját `image_text`-jében (normalizált összevetés). Ha nincs benne: ⚑, kézi döntés.
+- Ahol nincs főcím, `NULL` marad: nem üres string, nem kitalált szöveg.
+- Ellenőrző példák a száraz futásban:
+  - 332b n2 1080x1080 → „…a céljaid…”, a többi öt méret „…az álmaid…”;
+  - 419a–d (12 kreatív) → `NULL`.
+- Visual és copy keyword tövenként csak ott, ahol a tő kreatívjai egyeznek (azonos főcím, nem ⚑ leírás); máshol kreatívonként.
+
+**Konkurencia (Codex):**
+- A verzió-CAS csak azt az írót látja, amelyik emeli a `version`-t. Kettő nem emeli, pedig szerkeszthető kreatív-mezőt ír:
+  - `src/lib/creative-manifest.ts:222`: `visual_keyword`, `copy_keyword` és az olvasás, pont a 4. szelet mezői;
+  - `scripts/import-image-readings.ts:119`: `image_text`, `image_description`, ebből olvassa a 4. szelet a főcímet.
+- **Mechanizmus:** a kreatív-író nem emeli a verziót, ezért egy közbeeső írását a CAS nem látja.
+- **Testvér, ma is élő:** a dialógus autosave-je ütközés-jelzés nélkül felülírja egy manifest-import kulcsszavát, ha a felhasználó közben ugyanazt a mezőt szerkeszti: a dialógus a verzióval ment, és a manifest-import után a verzió ugyanaz.
+- **Javítás (3. szelet):** mindkét író `version = version + 1`, `WHERE version = <olvasott>`; ütközésnél kihagy és listáz. Piros teszt: manifest-import után egy régi verzióra írt `updateCreative`. Ma átmegy, a javítás után elutasítja.
+- `drive-resolve.ts` is verzió nélkül ír, de csak a Drive-mezőket. Ezekhez se a dialógus, se a 4. szelet nem nyúl, ezért marad.
+- A futás alatt egyik import sem fut. Csak kézzel indíthatók: sem a `package.json`, sem a `DEPLOY.md` nem hívja őket.
+
+**Visszaállítási eljárás (a 4. szelet előtt kész és tesztelt):**
+- Minden élő írás `updateCreative`-vel megy, audit before-értékkel és futás-azonosítóval.
+- Kreatívok: `scripts/restore-creative-fields.ts`, a magja tesztelhető függvény.
+  - A futás audit soraiból mezőnként visszaírja a before-t, de csak ahol a mező mostani értéke az, amit a futás írt.
+  - Máshol nem nyúl hozzá, ütközésként listázza.
+  - Ő is `updateCreative`-vel, CAS-sal ír.
+- Share-snapshot: a teljes before-metadata az audit sor `before`-jében. Visszaírás csak akkor, ha a mostani metadata az, amit írtunk (md5).
+- Integrációs teszt a teszt-DB-n:
+  - írás → visszaállítás → az eredeti;
+  - írás → közbeeső szerkesztés → a visszaállítás azt a sort kihagyja.
+
+**Azonos token két kindból (Codex):**
+- A `tokenFor` a `product`, a `keyword` és az új `headline` értékét ugyanúgy, szabad szövegként írja. A dedup az első elemnél megáll, így hogy az opció melyik szekcióba kerül, az elemek sorrendjén múlik.
+- Ez ma is megtörténhet, ha egy termék neve és egy kulcsszó egyezik.
+- Szabály: egy opció, a `KIND_ORDER` első kindjában. A szám ugyanaz, mert a token ugyanaz.
+
+**Tesztek (előbb pirosan, a seamen):**
+- **1. szelet:**
+  - `releasedVersion`: `_n4` a fájlnévben, `banner_version` NULL → `n4`; `02` vs `_n2` → `n2`.
+  - Dialógus komponens-teszt: Naming → Content → Naming váltás után a szerkesztett érték megmarad és mentésre kerül; a Released version csak olvasható.
+- **2. szelet:**
+  - a címke „Keyword & Keyphrase”;
+  - `copyKeyword` opció és free-text találat;
+  - régi snapshot (nincs `copyKeyword`/`headline`): nem dob, nem ad üres opciót;
+  - minden opció száma = amit a rács mutat a választás után (`shareFilterSources` + `parseSearchQuery`, ugyanaz, mint `ShareGallery.tsx:443`);
+  - azonos token két kindból → egy opció, a `KIND_ORDER` szerint.
+- **3. szelet (integráció):**
+  - a PATCH-elt `headline` megmarad és emeli a verziót;
+  - régi verzió → elutasítva;
+  - MCP `creative_update` írja, `list_creatives` visszaadja;
+  - telekom kliens nem látja és nem írja az erste kreatív `headline`-ját;
+  - a migráció útja;
+  - a manifest-író verziót emel (ma piros).
+- **4. szelet:** a visszaállítás integrációs tesztje.
+
+**Szeletek és sorrend.** Minden deploy előtt:
+- lint, typecheck, unit + integration teszt;
+- verzióemelés Robi szavára;
+- deploy erste és telekom;
+- kattintás mindkettőn.
+
+- [ ] **1. Dialógus + `releasedVersion`.**
   - Naming/Content fül a DCO `tab-bar` mintájára, Robi sorrendjében.
-  - Released version a fájlnév `_nN`-jéből, csak olvasható (D2).
+  - Released version a `releasedVersion(creative)`-ből, csak olvasható. Ugyanez a helper a két exportban (`gen-mc-export.ts:451`, `patch-mc-export.ts:66`).
   - A fájl-adatok a fülek alatt maradnak.
-- [ ] **2. Share szűrő.**
-  - A `keyword` kind címkéje „Keyword & Keyphrase”, és a `copyKeyword` is ebbe a szekcióba kerül.
-  - Új `headline` kind, a DCO-kártyák `headline`-ja is.
-  - A share free-text mezőibe bekerül a `copyKeyword` és a headline, különben a token semmit nem találna.
-- [ ] **3. Headline helye (D1).** Ha saját mező:
-  - `creatives.headline` oszlop, migráció + integrációs teszt;
-  - entity WRITABLE_FIELDS, API, MCP `creative_update`/`list_creatives`, McpTab próza;
-  - a Content fülön szerkeszthető.
-- [ ] **4. Adat, tövenként (752 tő).**
-  - Visual keyword = képi kulcsszó.
-  - Copy keyword = kulcskifejezés.
-  - Headline = a főcím-szabály (a q8kq-é).
-  - A 99 olvasatlan tő előbb olvasás.
-  - Előtte száraz futás és mintalista Robinak.
-  - Utána snapshot-overlay a share-eken, csak ezekre a mezőkre, csere nélkül.
-- [ ] **5. Lezárás.** Verzióemelés, deploy mindkét tenantra (Robi szavára).
+- [ ] **2. Share szűrő, headline nélkül.**
+  - „Keyword & Keyphrase” címke;
+  - a `copyKeyword` facet és free text;
+  - az azonos-token szabály.
+- [ ] **Deploy A** (1 + 2): `6.142.0`, Robi szavára.
+- [ ] **3. Headline mező (D1).** A Headline szekció a szűrőben ide tartozik, mert az oszlopon múlik.
+  - `0020` migráció a `0019`-re, main-ből generálva, integrációs teszttel;
+  - WRITABLE_FIELDS, API, MCP `creative_update`/`list_creatives`, McpTab próza;
+  - a Content fülön szerkeszthető;
+  - `headline` kind és free text a share szűrőben;
+  - az `import-xlsx.ts:439` megfeleltetés kikerül;
+  - a két író verziót emel;
+  - `creative-manifest.md` a kulcsszó-formátum döntése (D5) szerint.
+- [ ] **Deploy B** (3): `6.143.0`, a migráció a boxon `DEPLOY.md` szerint, Robi szavára.
+- [ ] **4. Adat (752 tő, 3976 kreatív).**
+  - Előtte kész: a visszaállítás és a tesztje; friss kontextusú review (implementáció + security) a futtató scriptről.
+  - Keyset lapozás id szerint; assert count = 3976; minden olvasás és írás `erste`-re szűrve; telekom: 0 változás.
+  - Sorrend: a ma írt 849 főcím → `headline`, ellenőrzés; csak utána a `visual_keyword`/`copy_keyword` adagonként. A 99 olvasatlan tő előbb olvasás.
+  - Minden adag előtt száraz futás és minta (⚑ külön); élő írás Robi szavára.
+- [ ] **5. Snapshot-overlay** a share-eken, Robi szavára a minta után.
+  - Egy tranzakció; `SELECT … FOR UPDATE` client_id-re szűrve; CAS a before md5-re.
+  - Audit ugyanabban a tranzakcióban, a teljes before-ral.
+  - Assert: a before és az after csak a 3 mezőben tér el. Csere nincs, a `generatedAt` marad.
 
 **Döntések (Robi, 2026-11-30):**
 - **D1** — saját Headline mező (`creatives.headline`), a Content fülön szerkeszthető.
 - **D2** — a Released version a fájlnévből jön, csak olvasható.
-- **D3** — mind a 3100 fájlnév-szelet visual keyword felülírható.
+- **D3** — mind a 3100 fájlnév-szelet visual keyword felülírható (a `07nTfYNZSuJb`/`WYs4WUUYouoY` 195 sora is).
 - **D4** — a 752 tövet én csinálom, szakaszosan; az első adag után mintalista Robinak.
-- [ ] Tervezési review: `~/agent-bus/requests/20261130-1350-mm6-creative-headline-keywords.md`.
+- **D5 — nyitott.** A kulcsszó formája. A `creative-manifest.md` (Codex-manifest) a `visual_keyword`-öt és a `copy_keyword`-öt „3–6 kulcsszó, kisbetűvel, vesszővel” formában írja elő. Robi példái egy-egy kifejezések („kosárlabdás zsákol”, „15M Ft nagyobb terveidhez”), és a minta is így készült. Javaslat: egy kifejezés, és a `creative-manifest.md` ehhez igazodik a 3. szeletben.
+
+- [ ] Tervezési review, 1. kör: `~/agent-bus/requests/20261130-1350-mm6-creative-headline-keywords.md`.
   - **Chief Architect: OK with changes.** Beépítve:
     1. A `0020` migráció a `0019`-re épül, main-ből generálva.
     2. **Mechanizmus-javítás a Released versionre.** Egy helper, `releasedVersion(creative)` a fájlnév `_nN`-jéből. Ezt használja a dialógus ÉS a két export (`gen-mc-export.ts:451`, `patch-mc-export.ts:66`); ma mindkét export üres értéket ír a 862 sorra. Piros teszt: `_n4` a fájlnévben, `banner_version` NULL. A 4 `02`/`2` sornál a fájlnév nyer.
@@ -2194,5 +2262,6 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
     7. A 120 eltérő leírású tő külön listán megy a mintában (⚑).
     8. **Snapshot-overlay.** Előtte a before-snapshot mentése, csak a 3 mező változik, és csak Robi szavára a minta után.
     9. Az 1. és 2. szelet (kétirányú) mehet előbb.
-  - Codex: fut.
-- [ ] Mintalista az 1. adagról (101 tő, 7 ⚑, 19 olvasatlan): Robi jóváhagyására vár.
+  - **Codex: Stop** az adat-szeletre; a UI és a séma iránya rendben. Beépítve fent: egyirányú ajtó és visszaút (oszlop marad), visszaállítási eljárás, kreatívonkénti főcím és `NULL`, a két verziót nem emelő író, az overlay CAS-a és zárja, a teszt-lista, az azonos-token szabály, a szelet-sorrend (Headline szekció a 3.-ban, bump minden deploy előtt).
+- [ ] Tervezési review, 2. kör: `~/agent-bus/requests/20261130-1440-mm6-creative-headline-keywords-v2.md`. Építés csak két nem-Stop válasz után.
+- [ ] Mintalista az 1. adagról (101 tő, 7 ⚑, 19 olvasatlan): Robi jóváhagyására vár, D5-tel együtt.

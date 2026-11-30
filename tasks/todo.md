@@ -2258,8 +2258,15 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
       - Maradék közvetlen írók: `drive-resolve.ts:308` (halasztott testvér, kommentsor jelzi), `:195` (csak `driveCheckedAt`, kézzel nem szerkesztett), `scripts/apply-variant-actions.ts` (verziót emel, kliensre szűr, CAS nélkül), `scripts/fix-mc130-broken-filename.ts` (egyszeri).
     - Share szűrő: `headline` kind, „Headline” szekció a „Keyword & Keyphrase” után, a kreatív free textjében is; régi snapshot `headline` nélkül nem dob.
     - `import-xlsx`: a „Visual_description” → `copy_keyword` megfeleltetés kikerült; a Copy_keyword nevű oszlop továbbra is tölti.
-- [ ] **Robinak Deploy B előtt** (CA): a `visual_keyword` export-oszlop jelentése változik. A 4. szelet után a `patch-mc-export` a 4. szelet előtti lapokon a `visual_keyword`/`copy_keyword` ellenőrzésén elbukik: azokat újragenerálni kell, nem patchelni.
-- [ ] **Deploy B** (3): `6.143.0`, a migráció a boxon `DEPLOY.md` szerint, Robi szavára.
+- [x] **Robinak Deploy B előtt** (CA): a `visual_keyword` export-oszlop jelentése változik. A 4. szelet után a `patch-mc-export` a 4. szelet előtti lapokon a `visual_keyword`/`copy_keyword` ellenőrzésén elbukik: azokat újragenerálni kell, nem patchelni.
+  - Jelezve a Deploy B kérdésében (2026-11-30); Robi utána adta a „Yes, Deploy B”-t.
+- [x] **Deploy B** (3): `6.143.0` (`bd529be`), Robi szavára („Yes, Deploy B”, 2026-11-30). Az ág fast-forwarddal ment a main-be, push.
+  - Előtte: a dobozon mindkét tenant HEAD-je `7464ed3` (visszaállítási pont, 6.142.0); disk 61%, 2,3 GB szabad memória; erste `templates/` tiszta; a release-ben nincs `templates/`- és lockfile-változás. Élő DB: 20 alkalmazott migráció (utolsó 0019), `creatives.headline` nem létezett.
+  - Migráció 16:49 UTC, a telekom checkoutból (`git pull`, majd `npm run db:migrate`): 21 migráció, `headline` text, nullable, minden érték NULL. Log: `d1430-migrate-*.log`. Visszaút: az oszlop marad, csak a kód megy vissza (nincs `DROP COLUMN`).
+  - Telekom 16:50 UTC (2 s a karbantartó oldal mögött, legkisebb szabad memória 614 MB), erste 16:52 UTC (1 s, 1092 MB). Nincs `npm ci`. Logok: `d1430-<tenant>-*.log` (+ `.mem`).
+  - Utána mindkettőn: HEAD `bd529be`, `6.143.0`, pm2 online, újraindítás +1 (8 → 9), az error log üres, nem maradt `.next-old` / `.next-build`, `/login` 200, `/_next/image` 404.
+  - Share 200: erstén az archivált `cf_cU6mgoWil`, a `view_count` nem változott (7). Telekomon kihagyva, mint a Deploy A-nál.
+  - Az élő appban nem kattintottam: a Headline mezőt és szekciót csak a tesztek fedik. Amíg a 4. szelet nem fut, minden `headline` üres, így a share legördülőben a Headline szekció még nem jelenik meg.
 - [ ] **4. Adat (752 tő, 3976 kreatív).**
   - Előtte kész:
     - a visszaállítás és a tesztjei;

@@ -30,7 +30,10 @@ const MAX_IDS = 100;
 
 // Bookkeeping columns move on every write and would drown the fields a person
 // actually changed.
-const IGNORED_FIELDS = new Set(["updatedAt", "createdAt", "id", "clientId"]);
+// `runId` and `restoreOf` mark the audit rows of a field run and its restore
+// (src/lib/creative-field-run.ts); they are not fields of the creative (Robi,
+// 2026-11-30: hide them).
+const IGNORED_FIELDS = new Set(["updatedAt", "createdAt", "id", "clientId", "runId", "restoreOf"]);
 const MAX_FIELDS = 6;
 
 type Target = {

@@ -2364,8 +2364,10 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
        - a kreatív-foglalás csak tranzakción kívül hívva commitol azonnal;
        - a visszaállítás csak a lezárt vagy leállt futás után indulhat, mert a futás audit-sorait egyszer, az elején olvassa.
   - Végső állapot: 19 + 10 teszt zöld. A teljes csomag (az utolsó teszt-hozzáadás előtt): 151 fájl, 1447 teszt, mind zöld. `tsc` tiszta; lint az alapvonalon (0 hiba, 136 figyelmeztetés).
-- [ ] **Robi döntése (Codex 2. kör): mit mutasson a felület a futás nyomából.**
-  - **History fiók.** A futás audit sora a teljes sor mellett a `runId`-t is viszi. A fiók diffje (`EntityHistoryDrawer.tsx`, `HIDDEN_DIFF_KEYS`) minden kulcsot összevet, így az író sora mellett megjelenik egy „runId ∅ → s4-batch1” sor, a visszaállítás sora mellett a `runId` és a `restoreOf` is.
+- [x] **Robi döntése (Codex 2. kör): mit mutasson a felület a futás nyomából.** Robi: „Hide it”.
+  - **Kész:** a `runId` és a `restoreOf` bekerült a share-oldal történetének `IGNORED_FIELDS`-ébe (`src/app/share/[id]/history/route.ts`). Teszt: `share-history-route.test.ts`, előbb piros volt (a két kulcs mezőként listázva), most zöld.
+  - **Javítás a kérdéshez képest.** A kérdésben „History fiók” állt, de az `EntityHistoryDrawer` kreatívnál meg sem nyílik: csak topics, audiences és messages entitással használják, és a kreatívoknak nincs history-route-juk. Ahol a `runId` tényleg látszott volna, az a nyilvános share-oldal története, amely a kreatív megváltozott mezőinek nevét listázza. Ezt rejtettem el. A fiók érintetlen, mert semmi, ami odaér, nem visz `runId`-t.
+  - **Eredeti leírás (téves hellyel):** a futás audit sora a teljes sor mellett a `runId`-t is viszi. A fiók diffje (`EntityHistoryDrawer.tsx`, `HIDDEN_DIFF_KEYS`) minden kulcsot összevet, így az író sora mellett megjelenik egy „runId ∅ → s4-batch1” sor, a visszaállítás sora mellett a `runId` és a `restoreOf` is.
   - **Dashboard-aktivitás.** A foglaló sor egy `bulk_update` a `creatives` (vagy `share_galleries`) alatt, felhasználó nélkül, futásonként egy, akkor is, ha a futás semmit nem írt.
   - **Changelog fül.** A foglaló sor így jelenik meg: `bulk_update creatives/run:<id>`.
   - Javaslatom: maradjon így. A „runId” sor megmondja, melyik futás írta a mezőt; a foglaló sor futásonként egy. A másik lehetőség egy sor: a `runId` és a `restoreOf` bekerül a `HIDDEN_DIFF_KEYS`-be.

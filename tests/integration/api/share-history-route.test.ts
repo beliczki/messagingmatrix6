@@ -172,6 +172,44 @@ describe("public share history route", () => {
     expect(((await res.json()) as { error: string }).error).toBe("not_in_share");
   });
 
+  it("does not list a field run's id as a changed field (Robi, 2026-11-30: hide it)", async () => {
+    // The shapes `applyCreativeFields` and `restoreCreativeFieldRun` write: the
+    // full row, with the run's id (and the run a restore undoes) beside it.
+    await writeAudit({
+      clientId: erste.id,
+      userId: null,
+      entityType: "creatives",
+      entityId: 11,
+      action: "update",
+      before: { id: 11, headline: null, visualKeyword: "BeErste3Q2_personas" },
+      after: { id: 11, headline: "Akár 15M Ft", visualKeyword: "kosárlabdás zsákol", runId: "s4-batch1" },
+    });
+    await writeAudit({
+      clientId: erste.id,
+      userId: null,
+      entityType: "creatives",
+      entityId: 11,
+      action: "update",
+      before: { id: 11, headline: "Akár 15M Ft", visualKeyword: "kosárlabdás zsákol" },
+      after: {
+        id: 11,
+        headline: null,
+        visualKeyword: "BeErste3Q2_personas",
+        runId: "s4-batch1-undo",
+        restoreOf: "s4-batch1",
+      },
+    });
+
+    const body = (await (await call("share1", "creative:11")).json()) as {
+      sections: { key: string; entries: { fields: string[] }[] }[];
+    };
+    const file = body.sections.find((s) => s.key === "creative")!;
+    expect(file.entries.map((e) => e.fields)).toEqual([
+      ["headline", "visualKeyword"],
+      ["headline", "visualKeyword"],
+    ]);
+  });
+
   it("404s an archived share", async () => {
     await db
       .update(shareGalleries)

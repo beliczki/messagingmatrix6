@@ -5,6 +5,27 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.142.0] — 2026-11-30
+
+### Added
+- The public share page's filter finds a creative by its copy keyword and offers copy keywords beside
+  the visual keywords, in the section now called "Keyword & Keyphrase".
+
+### Changed
+- The Creative Library dialog's form is in two tabs, like the draft editor's. Naming: Brand, Product,
+  Type, Released version, Template, MC number, MC variant, Drive link, Comment. Content: Visual
+  keyword, Copy keyword and what was read off the picture. An edit is kept across tab switches.
+- The Released version shows the file name's `_nN` (`n4`) for every creative and can no longer be
+  typed; the hand-typed value was empty on every upload since 2026-09.
+- The MC export's `banner_version` column holds the released version from the file name. The
+  export patch accepts a sheet made before (the typed value) or after (the released version).
+- The creative manifest takes one phrase per keyword, written as on the creative
+  (`kosárlabdás zsákol`, `15M Ft nagyobb terveidhez`), instead of 3–6 lowercase keywords.
+
+### Fixed
+- On a share where one value is both a product and a keyword, the filter offers it once, under
+  Product, whatever order the share holds its items in.
+
 ## [6.141.0] — 2026-11-30
 
 ### Added

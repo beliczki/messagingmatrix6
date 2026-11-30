@@ -2107,3 +2107,79 @@ A böngészőben látszott: egy második MC ÉS-sel 0 találatot ad, és a telje
 - Nincs főcím: a 419a–d (Babaváró PMax) képein nincs szöveg, és a mátrix-cellán meg a brief-dián sincs; a 12 sor csak képszöveget („Nincs szöveg a képen.”) és leírást kapott.
 - Megfigyelés: a 332b n2 1080x1080-as méretén „Ne add fel **a céljaid**…”, a többi öt méreten „…**az álmaid**…” áll. A tő a többségi szöveget kapta; a kreatív maga következetlen.
 - A 302a–e (George-funkciók) főcíme mind az öt variánson „Tőlünk nem csak egy számlát kapsz.” (képen ellenőrizve, ez a nagy sor), így a `v7rV6pDo_1wp` share-ben nincs főcím-opció; a variánsokat az `mc:302a`… opciók választják szét.
+
+## 2026-11-30 — Kreatív dialógus: Naming/Content fül, released version; kulcsszavak és Headline a share szűrőben (TERV, Robi döntésére vár)
+
+Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője alapján):
+- A Released version minden kép- és videókreatívnál mutassa az nX-et (itt n4).
+- Két fül, mint a DCO MC editorban: **Naming** és **Content**.
+  - Naming sorrend: Brand | Product; Type | Released version; Template (teljes sor); MC number | MC variant; Drive link; Comment.
+  - Content: Visual keyword, Copy keyword, A képről olvasva.
+- A **Visual keyword** a kép kulcsszava („kosárlabdás zsákol”). A **Copy keyword** a szöveg kulcskifejezése („15M Ft nagyobb terveidhez”), nem a teljes főcím. „És így mindegyiknél.”
+- Share legördülő: a „Keyword” szekció neve legyen „Keyword & Keyphrase”, és legyen külön **Headline** szekció. Robi szerint a Headline a képről olvasott szöveg mindig a második sora.
+
+**Touches:**
+- `CreativeDetailDialog.tsx`: a `MediaEntityDialog` `renderForm`-ja; az asset dialógus nem változik.
+- `creatives.visual_keyword`, `creatives.copy_keyword`; a Headline helye nyitott (D1).
+- `share-filter-sources.ts`, `share-filter-suggestions.ts`; a share-ek snapshotja.
+- Spec: `REBUILD_SPEC.md` §3.5 (a `copy_keyword`, `template` és `banner_version` csak fel van sorolva, jelentés nélkül), §6.x dialógus-fejléc (880. sor: a mező címkéje „Released version”, a szegmensek a fájlnév `_nN`-jéből, „nem a kézzel írt `banner_version`”), §21 (a kiadott verzió = a PMMID `-n_` = a kreatív fájlnevének `_nN`-je). A fájl dátuma 2026-11-27.
+- Headline, keyphrase és image_text: a spec nem ismeri. Szemantikai modell nincs.
+
+**Megfigyelt (élő DB, 2026-11-30):**
+- **Released version.** A dialógus mezője a kézzel írt `banner_version`.
+  - 3113 Erste kreatívon van értéke: 3109-nél egyezik a fájlnév `_nN`-jével, 4-nél `02` vs `2`.
+  - 2026-09 óta minden feltöltésnél üres (862 kreatív). A feltöltés soha nem tölti ki (`CreativeLibrary.tsx:485`, MCP `creative_upload`); régen csak az XLSX-import „Version” oszlopa töltötte.
+  - A fejléc n1/n2/n4 gombjai a fájlnévből olvasnak, ezért mutatják az n4-et, a mező viszont üres.
+- **Headline = 2. sor?** A ma írt 849 kreatívból 676-nál a 2. sor a főcím. 173-nál a 2. sor a termék neve, és a főcím csak a 3. sorban van: „Kiemelt személyes vagyonkezelés” (81), „Személyi kölcsön” (≈80), „Munkáshitel” (12), „Most Személyi Kölcsön” (18). Tehát nem mindig.
+- **„A képről olvasva” = a régi adattábla description-je?** Nem.
+  - Az adattábla „Visual_description” oszlopa az importban a `copy_keyword`-be ment (`import-xlsx.ts:439`), és mind a 4036 kreatíven üres.
+  - Az „A képről olvasva” gépi olvasás (`image_text` + `image_description`): képleltár 3530, a mai olvasásaim 145.
+- **Mostani `visual_keyword`.**
+  - 3100 kreatíven fájlnév-szelet (`BeErste3Q2_personas`, `calculator_mockup_auto`…).
+  - A ma írt 849-en a teljes főcím, ezeket most át kell rendezni.
+  - A `copy_keyword` mindenhol üres.
+- **Méret.** 3976 aktív Erste kreatív, 752 fájl-tő.
+  - 99 tőnek (301 kreatív) nincs leírása: ezeket előbb el kell olvasni a képről.
+  - 120 tőben a méretek leírása eltér egymástól.
+
+**Door:**
+- A kód kétirányú.
+- Az adat élesben kétirányú: a before-értékek az `audit_log`-ban.
+- Új oszlop esetén (D1) séma-migráció: tervezési review (Codex + Chief Architect), minor bump.
+
+**Prediction:**
+- A 332c n4 dialógusa Naming fülön nyílik, a Released version mezőben `n4`. A Content fülön a képi kulcsszó, a copy keyword és az olvasás.
+- A q8kq legördülőjében „Keyword & Keyphrase” (képi kulcsszavak + kulcskifejezések) és „Headline” szekció van.
+- Nem változik: az asset dialógus, a mentés/autosave/ütközés útja, a share tokenek nyelve.
+- Teszt: `share-filter-suggestions` egységteszt (új kind, címke); a dialógusra a meglévő tesztek, és egy kattintás a dev szerveren.
+- Ismeretlen: a 99 olvasatlan tő tartalma.
+
+**Seam:** `filterSuggestions` / `shareFilterSources` (tiszta függvények), a dialógusnál `CreativeDetailDialog` render.
+
+**Szeletek** (1 és 2 független egymástól; 3 a D1 után; 4 a 3 után):
+- [ ] **1. Dialógus.**
+  - Naming/Content fül a DCO `tab-bar` mintájára, Robi sorrendjében.
+  - Released version a fájlnév `_nN`-jéből, csak olvasható (D2).
+  - A fájl-adatok a fülek alatt maradnak.
+- [ ] **2. Share szűrő.**
+  - A `keyword` kind címkéje „Keyword & Keyphrase”, és a `copyKeyword` is ebbe a szekcióba kerül.
+  - Új `headline` kind, a DCO-kártyák `headline`-ja is.
+  - A share free-text mezőibe bekerül a `copyKeyword` és a headline, különben a token semmit nem találna.
+- [ ] **3. Headline helye (D1).** Ha saját mező:
+  - `creatives.headline` oszlop, migráció + integrációs teszt;
+  - entity WRITABLE_FIELDS, API, MCP `creative_update`/`list_creatives`, McpTab próza;
+  - a Content fülön szerkeszthető.
+- [ ] **4. Adat, tövenként (752 tő).**
+  - Visual keyword = képi kulcsszó.
+  - Copy keyword = kulcskifejezés.
+  - Headline = a főcím-szabály (a q8kq-é).
+  - A 99 olvasatlan tő előbb olvasás.
+  - Előtte száraz futás és mintalista Robinak.
+  - Utána snapshot-overlay a share-eken, csak ezekre a mezőkre, csere nélkül.
+- [ ] **5. Lezárás.** Verzióemelés, deploy mindkét tenantra (Robi szavára).
+
+**Nyitott döntések (Robi):**
+- **D1** — a Headline saját mező legyen, vagy mindig a 2. sor?
+- **D2** — a Released version a fájlnévből jöjjön csak olvashatóan, vagy maradjon kézi mező visszatöltve?
+- **D3** — a 3100 fájlnév-szelet visual keyword felülírható?
+- **D4** — én csináljam a 752 tövet szakaszosan, vagy párhuzamos subagentek?

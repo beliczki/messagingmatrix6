@@ -9,7 +9,7 @@ import type {
   SnapshotMessage,
 } from "@/app/share/[id]/ShareGallery";
 import { parseSearchQuery } from "@/lib/search-query";
-import { filterSuggestions } from "@/lib/share-filter-suggestions";
+import { filterSuggestions, insertSuggestion } from "@/lib/share-filter-suggestions";
 
 const message: SnapshotMessage = {
   id: 11,
@@ -38,6 +38,7 @@ const creative: SnapshotCreative = {
   type: "image",
   template: null,
   visualKeyword: "easypay_wizzair",
+  copyKeyword: "15M Ft nagyobb terveidhez",
   mcNumber: 413,
   mcVariant: "a",
   fileId: null,
@@ -92,5 +93,33 @@ describe("shareFilterSources", () => {
     const tokens = filterSuggestions([...sources.values()], "").map((s) => `${s.token} ${s.count}`);
     expect(tokens).toContain("SZK 1");
     expect(tokens).toContain('"baba full" 1');
+  });
+
+  // The copy's key phrase (Robi, 2026-11-30) sits beside the visual keyword:
+  // the filter finds it and offers it in the same section.
+  it("lets the filter find a creative by its copy keyword, and offers it as a keyword", () => {
+    expect(shown('"nagyobb terveidhez"')).toEqual(["c-21"]);
+    const offered = filterSuggestions([...sources.values()], "");
+    expect(offered).toContainEqual({ kind: "keyword", token: '"15M Ft nagyobb terveidhez"', count: 1 });
+  });
+
+  // A share made before copy_keyword existed holds creatives without the key.
+  it("reads a creative from an older snapshot without the copy keyword", () => {
+    const { copyKeyword: _dropped, ...older } = creative;
+    const old = shareFilterSources([], [older as SnapshotCreative, { ...creative, id: 22, product: "SZK" }], []);
+    expect(old.get("c-21")!.fields.free).not.toContain("undefined");
+    const offered = filterSuggestions([...old.values()], "");
+    expect(offered.every((s) => s.token.replace(/"/g, "").trim() !== "")).toBe(true);
+  });
+
+  // The count beside an option is what the grid shows after picking it
+  // (ShareGallery runs parseSearchQuery over these same fields).
+  it("counts every option as the grid shows it after the pick", () => {
+    const all = [...sources.values()];
+    for (const input of ["", "SZ", "mc:412a OR ", "erste "]) {
+      for (const s of filterSuggestions(all, input)) {
+        expect([s.token, shown(insertSuggestion(input, s.token)).length]).toEqual([s.token, s.count]);
+      }
+    }
   });
 });

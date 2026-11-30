@@ -128,6 +128,18 @@ describe("filterSuggestions", () => {
     const products = filterSuggestions(share, "").filter((s) => s.kind === "product");
     expect(tokens(products)).toEqual(["SZA 2", "SZK 1"]);
   });
+
+  // Codex, 2026-11-30: a product and a keyword are both written as free text,
+  // so the same value from both is one token. It is one option, in the kind
+  // that comes first in the list, whichever item the share holds first.
+  it("offers a token two kinds share once, in the earlier kind, whatever the item order", () => {
+    const keywordFirst = [creative("1a", "SZK", "SZA"), creative("2a", "SZA"), creative("3a", "SZK")];
+    const productFirst = [creative("2a", "SZA"), creative("1a", "SZK", "SZA"), creative("3a", "SZK")];
+    for (const share of [keywordFirst, productFirst]) {
+      const sza = filterSuggestions(share, "").filter((s) => s.token.toLowerCase() === "sza");
+      expect(sza).toEqual([{ kind: "product", token: "SZA", count: 2 }]);
+    }
+  });
 });
 
 describe("filterSuggestions while the filter holds something", () => {

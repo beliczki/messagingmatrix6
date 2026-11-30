@@ -2217,15 +2217,22 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
 - kattintás mindkettőn.
 
 - [x] **0. Manifest kulcsszó-forma (D5).** A `creative-manifest.ts` zod-sémája és a `creative-manifest.md` utasítása: egy kifejezés, egy sor; a „3–6 kisbetűs kulcsszó” szabály kikerült. Egységteszt előbb pirosan Robi két példájával (3 piros → zöld); az integrációs teszt mintája egy-egy kifejezés, a „hibás manifest” esete többsoros kulcsszó. Typecheck, lint, teljes vitest (143 fájl, 1387 teszt) zöld. Csak az ágon van, a main-be Deploy A-val megy.
-- [ ] **1. Dialógus + `releasedVersion`.**
+- [x] **1. Dialógus + `releasedVersion`.** (e474392)
   - Naming/Content fül a DCO `tab-bar` mintájára, Robi sorrendjében.
   - Released version a `releasedVersion(creative)`-ből, csak olvasható.
   - Exportok (Codex 2. kör): a `gen-mc-export.ts:451` a `releasedVersion`-t írja. A `patch-mc-export.ts` a `banner_version`-t **ellenőrzi**, nem írja. Átmenet: a lapon álló érték akkor jó, ha a tárolt `banner_version` (régi lap) vagy a `releasedVersion` (új lap). Teszt egy valódi munkafüzet-patch-csel: régi üres lap átmegy, új lap átmegy, más érték elutasítva.
   - A fájl-adatok a fülek alatt maradnak.
-- [ ] **2. Share szűrő, headline nélkül.**
+  - Kész: a `TabBtn` közös komponens lett (`_components/TabBtn.tsx`, a `MessageEditor` is ezt használja); a `MediaEntityDialog` új `formTabs` propja; az export-ellenőrzés közös helperben (`src/lib/mc-export-columns.ts`). Tesztek: `released-version` (3), `mc-export-columns` (7, kézzel épített xlsx-szel), `creative-detail-tabs` komponens-teszt (5).
+- [x] **2. Share szűrő, headline nélkül.**
   - „Keyword & Keyphrase” címke;
   - a `copyKeyword` facet és free text;
   - az azonos-token szabály.
+  - Kész: `SnapshotCreative.copyKeyword` opcionális (régi share-ben nincs a kulcs). Élő adat: az erste 39 és a telekom 1 kreatívos share-jének első kreatívjában már ott van a kulcs, mert a snapshot a teljes sort tárolja. Az azonos token a `KIND_ORDER` korábbi kindjába kerül, az elemek sorrendjétől függetlenül.
+  - Tesztek: 3 piros → zöld (címke, copy keyword, azonos token). Védőtesztként eleve zöld: régi snapshot és „minden opció száma = amit a rács mutat”.
+- [ ] **Ellenőrzés a Deploy A előtt.** Typecheck és lint hiba nélkül; teljes vitest 146 fájl / 1406 teszt zöld. Kattintás nincs:
+  - a dev app bejelentkezést kér (Robié);
+  - a share oldal minden megnyitása növeli egy élő share `view_count`-ját, és archivált share-ben nincs kreatív.
+  - Ezért a kattintás a deploy után, mindkét kliensen.
 - [ ] **Deploy A** (0 + 1 + 2): `6.142.0`, Robi szavára.
 - [ ] **3. Headline mező (D1).** A Headline szekció a szűrőben ide tartozik, mert az oszlopon múlik.
   - `0020` migráció a `0019`-re, main-ből generálva, integrációs teszttel;

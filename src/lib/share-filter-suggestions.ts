@@ -36,7 +36,8 @@ export const SUGGESTION_KIND_LABEL: Record<SuggestionKind, string> = {
   audience: "Audience",
   topic: "Topic",
   product: "Product",
-  keyword: "Keyword",
+  // Visual keywords and the copy's key phrases (Robi, 2026-11-30).
+  keyword: "Keyword & Keyphrase",
 };
 
 const KIND_ORDER: SuggestionKind[] = ["mc", "audience", "topic", "product", "keyword"];
@@ -85,8 +86,12 @@ export function filterSuggestions(sources: SuggestionSource[], input: string): F
       if (value === "" || value.includes('"')) continue;
       const token = tokenFor(f.kind, value);
       const key = token.toLowerCase();
-      if (byToken.has(key) || present.has(key)) continue;
+      if (present.has(key)) continue;
       if (typed !== "" && !key.includes(typed)) continue;
+      // Product and keyword are both free text, so one value can be both: it
+      // is one option, in the kind listed first, whichever item came first.
+      const held = byToken.get(key);
+      if (held !== undefined && KIND_ORDER.indexOf(held.kind) <= KIND_ORDER.indexOf(f.kind)) continue;
       byToken.set(key, { kind: f.kind, token, value });
     }
   }

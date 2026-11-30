@@ -75,7 +75,8 @@ describe("ShareFilterInput", () => {
     expect(t.listbox()).toBeNull();
     act(() => t.input.focus());
     expect(t.input.getAttribute("aria-expanded")).toBe("true");
-    expect(t.groups()).toEqual(["MC", "Audience", "Keyword"]);
+    // Visual keywords and copy key phrases share one section (Robi, 2026-11-30).
+    expect(t.groups()).toEqual(["MC", "Audience", "Keyword & Keyphrase"]);
     expect(t.options()).toEqual([
       "mc:412a2",
       "mc:413a1",

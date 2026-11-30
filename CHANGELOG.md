@@ -5,6 +5,24 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.143.0] — 2026-11-30
+
+### Added
+- A creative has a Headline: its main line as it reads on the picture. It is the first field on the
+  Creative Library dialog's Content tab, and the MCP `creative_update` writes it. New column
+  `creatives.headline` (migration `0020`).
+- The public share page's filter has a "Headline" section after "Keyword & Keyphrase", and finds a
+  creative by its headline.
+
+### Changed
+- The creative manifest and the image-reading import raise a creative's version when they write it,
+  and write only the client's own rows. A dialog opened before such a write gets a conflict instead
+  of saving over it. The image-reading import skips and lists a row changed since its read.
+
+### Removed
+- The spreadsheet import no longer fills the copy keyword from the old sheet's "Visual_description"
+  column, which describes the picture.
+
 ## [6.142.0] — 2026-11-30
 
 ### Added

@@ -2229,11 +2229,17 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
   - az azonos-token szabály.
   - Kész: `SnapshotCreative.copyKeyword` opcionális (régi share-ben nincs a kulcs). Élő adat: az erste 39 és a telekom 1 kreatívos share-jének első kreatívjában már ott van a kulcs, mert a snapshot a teljes sort tárolja. Az azonos token a `KIND_ORDER` korábbi kindjába kerül, az elemek sorrendjétől függetlenül.
   - Tesztek: 3 piros → zöld (címke, copy keyword, azonos token). Védőtesztként eleve zöld: régi snapshot és „minden opció száma = amit a rács mutat”.
-- [ ] **Ellenőrzés a Deploy A előtt.** Typecheck és lint hiba nélkül; teljes vitest 146 fájl / 1406 teszt zöld. Kattintás nincs:
+- [x] **Ellenőrzés a Deploy A előtt.** Typecheck és lint hiba nélkül; teljes vitest 146 fájl / 1406 teszt zöld. Kattintás a dev appon nincs:
   - a dev app bejelentkezést kér (Robié);
   - a share oldal minden megnyitása növeli egy élő share `view_count`-ját, és archivált share-ben nincs kreatív.
-  - Ezért a kattintás a deploy után, mindkét kliensen.
-- [ ] **Deploy A** (0 + 1 + 2): `6.142.0`, Robi szavára.
+  - Ezért a kattintás a deploy után.
+- [x] **Deploy A** (0 + 1 + 2): `6.142.0` (`7464ed3`), Robi szavára („Yes, Deploy A”, 2026-11-30). Az ág fast-forwarddal ment a main-be, push.
+  - Telekom 14:41 UTC, erste 14:43 UTC; mindkettő 1 s a karbantartó oldal mögött. Nincs `npm ci`, migráció és sablon-változás. Visszaállítási pont `b048198` (6.141.0). Logok a dobozon: `d1420-<tenant>-*.log` (+ `.mem`), legkisebb szabad memória 972 / 1162 MB.
+  - Utána mindkettőn: HEAD `7464ed3`, `6.142.0`, pm2 online, újraindítás +1 (7 → 8), nincs új hibasor, nem maradt `.next-old` / `.next-build`, `/login` 200, `/_next/image` 404.
+  - Share 200: erstén egy archivált share-en, a `view_count` nem változott (7). Telekomon kihagyva: nincs archivált share, a nézés növelné a számlálót.
+  - Kattintás az erste élő appban (Robi Chrome-ja, csak olvasás): MC332c n4 dialógusa a Naming fülön Robi sorrendjében; a Released version `n4`, szürke. A Content fülön a Visual keyword, a Copy keyword és „A képről olvasva”. Írás nem történt: 0 audit sor.
+  - A share legördülőt élesben nem néztem (`view_count`), csak komponens-teszt fedi.
+  - Látható az élőben: a Visual keyword ma a főcímet tartja (a 2026-11-30-i q8kq írás), a Copy keyword üres. Ezt a 3–4. szelet rendezi.
 - [ ] **3. Headline mező (D1).** A Headline szekció a szűrőben ide tartozik, mert az oszlopon múlik.
   - `0020` migráció a `0019`-re, main-ből generálva, integrációs teszttel;
   - WRITABLE_FIELDS, API, MCP `creative_update`/`list_creatives`, McpTab próza;

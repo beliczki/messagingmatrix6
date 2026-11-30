@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 import {
   filterSuggestions,
   insertSuggestion,
-  shareFilterMatches,
   type FilterSuggestion,
   type SuggestionSource,
 } from "@/lib/share-filter-suggestions";
@@ -129,13 +128,6 @@ describe("filterSuggestions", () => {
     const products = filterSuggestions(share, "").filter((s) => s.kind === "product");
     expect(tokens(products)).toEqual(["SZA 2", "SZK 1"]);
   });
-
-  it("counts an item the filter cannot read towards the whole, never as a match", () => {
-    // An asset: shown in the share, but no field the filter reads.
-    const asset: SuggestionSource = { fields: null, facets: [] };
-    const share = [creative("412a", "SZA"), creative("412a", "SZA"), asset];
-    expect(tokens(filterSuggestions(share, ""))).toEqual(["mc:412a 2", "SZA 2"]);
-  });
 });
 
 describe("filterSuggestions while the filter holds something", () => {
@@ -183,6 +175,17 @@ describe("filterSuggestions while the filter holds something", () => {
     ]);
   });
 
+  // Robi, 2026-11-30: after OR, an option that brings the whole share back is
+  // the same as clearing the filter, so it is not offered.
+  it("after OR, leaves out an option that would bring back every item", () => {
+    // SZA ∪ mc:520b is all four; SZK is mc:520b itself, so it changes nothing.
+    expect(tokens(filterSuggestions(share, "mc:520b OR "))).toEqual([
+      "mc:412a 3",
+      "mc:413a 2",
+      "wizz 2",
+    ]);
+  });
+
   it("counts the word being typed as already replaced", () => {
     expect(tokens(filterSuggestions(share, "52"))).toEqual(["mc:520b 1"]);
     expect(tokens(filterSuggestions(share, "mc:412a 52"))).toEqual([]);
@@ -191,22 +194,6 @@ describe("filterSuggestions while the filter holds something", () => {
 
   it("offers nothing when the filter already leaves nothing", () => {
     expect(filterSuggestions(share, "mc:999z ")).toEqual([]);
-  });
-});
-
-describe("shareFilterMatches", () => {
-  const item = fields({ mc: "mc412a" });
-
-  it("keeps everything, unreadable items too, while the filter is blank", () => {
-    expect(shareFilterMatches("")(null)).toBe(true);
-    expect(shareFilterMatches("  ")(item)).toBe(true);
-  });
-
-  it("drops an item it cannot read as soon as anything is typed", () => {
-    expect(shareFilterMatches("mc:412a")(item)).toBe(true);
-    expect(shareFilterMatches("mc:412a")(null)).toBe(false);
-    // Text with no term in it still filters: the grid drops unreadable items.
-    expect(shareFilterMatches("OR")(null)).toBe(false);
   });
 });
 

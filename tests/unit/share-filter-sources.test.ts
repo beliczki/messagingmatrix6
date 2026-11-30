@@ -1,0 +1,96 @@
+// What the share filter reads for each grid item (Robi, 2026-11-30, "régi
+// hibát is javítsuk"): assets joined shares in 6.124.0 but never got filter
+// fields, so any filter text hid every asset. Every item kind is readable now.
+import { describe, expect, it } from "vitest";
+import { shareFilterSources } from "@/app/share/[id]/share-filter-sources";
+import type {
+  SnapshotAsset,
+  SnapshotCreative,
+  SnapshotMessage,
+} from "@/app/share/[id]/ShareGallery";
+import { parseSearchQuery } from "@/lib/search-query";
+import { filterSuggestions } from "@/lib/share-filter-suggestions";
+
+const message: SnapshotMessage = {
+  id: 11,
+  number: 412,
+  variant: "a",
+  template: "erste_banner",
+  headline: "Pihenj",
+  copy1: null,
+  copy2: null,
+  disclaimer: null,
+  cta: "Tovább",
+  flash: null,
+  landingUrl: null,
+  audience: "HK_wlav",
+  topic: "HK_edukacio",
+  pmmid: "PMM_412",
+  status: "final",
+  startDate: null,
+  endDate: null,
+};
+
+const creative: SnapshotCreative = {
+  id: 21,
+  brand: "Erste",
+  product: "SZA",
+  type: "image",
+  template: null,
+  visualKeyword: "easypay_wizzair",
+  mcNumber: 413,
+  mcVariant: "a",
+  fileId: null,
+  fileName: "erste_sza_mc413a.png",
+  fileFormat: "png",
+  fileDimensions: "300x250",
+  comment: null,
+};
+
+const asset: SnapshotAsset = {
+  id: 31,
+  brand: "Erste",
+  product: "SZK",
+  type: "video",
+  visualKeyword: "baba full",
+  fileId: null,
+  fileName: "erste_szk_logo.mp4",
+  fileFormat: "mp4",
+  fileDimensions: "1920x1080",
+  comment: null,
+};
+
+const sources = shareFilterSources([{ messageId: 11, size: "300x250", message }], [creative], [asset]);
+
+function shown(query: string) {
+  const matches = parseSearchQuery(query);
+  return [...sources].filter(([, s]) => matches(s.fields)).map(([key]) => key);
+}
+
+describe("shareFilterSources", () => {
+  it("keys every item the way the grid does", () => {
+    expect([...sources.keys()]).toEqual(["m-11-300x250", "c-21", "a-31"]);
+  });
+
+  it("lets the filter find an asset by what it carries", () => {
+    expect(shown("SZK")).toEqual(["a-31"]);
+    expect(shown('"baba full"')).toEqual(["a-31"]);
+    expect(shown("logo")).toEqual(["a-31"]);
+    expect(shown("mp4")).toEqual(["a-31"]);
+  });
+
+  it("keeps an asset out of what it does not carry, as any other item", () => {
+    expect(shown("mc:412a")).toEqual(["m-11-300x250"]);
+    expect(shown("mc:413a")).toEqual(["c-21"]);
+    expect(shown("a:HK_wlav")).toEqual(["m-11-300x250"]);
+    expect(shown("image")).toEqual(["c-21"]);
+    // Something all three carry: the asset is no longer the one left out.
+    expect(shown("erste")).toEqual(["m-11-300x250", "c-21", "a-31"]);
+  });
+
+  it("offers an asset's product and visual keyword", () => {
+    const tokens = filterSuggestions([...sources.values()], "").map((s) => `${s.token} ${s.count}`);
+    expect(tokens).toContain("SZK 1");
+    expect(tokens).toContain('"baba full" 1');
+  });
+});

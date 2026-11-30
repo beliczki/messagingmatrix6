@@ -16,9 +16,9 @@ import ThemeToggle from "@/app/_components/ThemeToggle";
 import ShareActionsMenu from "./ShareActionsMenu";
 import { bgClassFor, type PreviewBg } from "./preview-bg";
 import { Masonry, aspectEstimate } from "../../(app)/_components/Masonry";
-import type { SearchFields } from "@/lib/search-query";
-import { shareFilterMatches, type SuggestionSource } from "@/lib/share-filter-suggestions";
+import { parseSearchQuery } from "@/lib/search-query";
 import ShareFilterInput from "./ShareFilterInput";
+import { shareFilterSources } from "./share-filter-sources";
 import VideoThumb from "../../(app)/_components/VideoThumb";
 import { Html5PackageFrame } from "../../(app)/_components/Html5PackageFrame";
 import { creativeMediaKind } from "@/lib/creative-media-kind";
@@ -412,84 +412,13 @@ export default function ShareGallery({
     return map;
   }, [comments]);
 
-  // Same query language as the Creative Library, over everything the snapshot
-  // carries. Built from the typed props rather than from the rendered items:
-  // the dialog's item type is a narrower view of the same rows and does not
-  // declare pmmid or the keyword columns, which are exactly the fields somebody
-  // filtering a share reaches for. A share holds keys rather than names for
-  // audience and topic — that is all a public viewer is given — so a:/t: match
-  // the key; the rest behaves identically, which is the point.
-  const searchFieldsByKey = useMemo(() => {
-    const m = new Map<string, SearchFields>();
-    const blank = {
-      strategy: "",
-      platform: "",
-      createdDate: "",
-      createdTime: "",
-    };
-    for (const p of matrixItems) {
-      const msg = p.message;
-      m.set(`m-${p.messageId}-${p.size}`, {
-        ...blank,
-        audience: (msg.audience ?? "").toLowerCase(),
-        topic: (msg.topic ?? "").toLowerCase(),
-        mc: `mc${msg.number}${msg.variant ?? ""} ${msg.pmmid ?? ""}`.toLowerCase(),
-        free: [
-          msg.headline, msg.copy1, msg.copy2, msg.disclaimer, msg.cta,
-          msg.flash, msg.landingUrl, msg.template, msg.status,
-          msg.audience, msg.topic, msg.pmmid, p.size,
-        ].join(" ").toLowerCase(),
-      });
-    }
-    for (const c of creatives) {
-      m.set(`c-${c.id}`, {
-        ...blank,
-        audience: "",
-        topic: "",
-        mc: c.mcNumber !== null ? `mc${c.mcNumber}${c.mcVariant ?? ""}` : "",
-        free: [
-          c.fileName, c.brand, c.product, c.type, c.template,
-          c.visualKeyword, c.comment, c.fileFormat, c.fileDimensions,
-          c.driveFolderName,
-        ].join(" ").toLowerCase(),
-      });
-    }
-    return m;
-  }, [matrixItems, creatives]);
-
-  // What the filter reads for each item, and the values it offers from it when
-  // clicked into: the MCs, audience/topic keys, products and visual keywords.
-  // Facets are the same values searchFieldsByKey reads, so an option is never
-  // for something the filter cannot find. An asset carries no fields the
-  // filter reads (fields: null), so any filter text hides it.
-  const filterSourceByKey = useMemo(() => {
-    const m = new Map<string, SuggestionSource>();
-    for (const p of matrixItems) {
-      const msg = p.message;
-      const key = `m-${p.messageId}-${p.size}`;
-      m.set(key, {
-        fields: searchFieldsByKey.get(key)!,
-        facets: [
-          { kind: "mc", value: `${msg.number}${msg.variant ?? ""}` },
-          { kind: "audience", value: msg.audience },
-          { kind: "topic", value: msg.topic },
-        ],
-      });
-    }
-    for (const c of creatives) {
-      const key = `c-${c.id}`;
-      m.set(key, {
-        fields: searchFieldsByKey.get(key)!,
-        facets: [
-          { kind: "mc", value: c.mcNumber !== null ? `${c.mcNumber}${c.mcVariant ?? ""}` : null },
-          { kind: "product", value: c.product },
-          { kind: "keyword", value: c.visualKeyword },
-        ],
-      });
-    }
-    for (const a of assets) m.set(`a-${a.id}`, { fields: null, facets: [] });
-    return m;
-  }, [matrixItems, creatives, assets, searchFieldsByKey]);
+  // What the filter reads for every item, and the values it offers from it
+  // (MCs, audience/topic keys, products, visual keywords): see
+  // share-filter-sources.ts.
+  const filterSourceByKey = useMemo(
+    () => shareFilterSources(matrixItems, creatives, assets),
+    [matrixItems, creatives, assets],
+  );
 
   // The size and comment filters first: the text filter's options are counted
   // over what these leave (Robi, 2026-11-30), so a count is what the grid shows
@@ -511,8 +440,8 @@ export default function ShareGallery({
   );
 
   const filtered = useMemo(() => {
-    const keep = shareFilterMatches(search);
-    return narrowed.filter((it) => keep(filterSourceByKey.get(it.key)!.fields));
+    const matches = parseSearchQuery(search);
+    return narrowed.filter((it) => matches(filterSourceByKey.get(it.key)!.fields));
   }, [narrowed, search, filterSourceByKey]);
 
   // Author name persisted across visits.

@@ -6,18 +6,19 @@
 //
 // A count is what the grid shows after the pick, under the filter already
 // typed (Robi, 2026-11-30, "Count with the filter"): the grid and the count
-// use the same predicate, `shareFilterMatches`, so they cannot disagree —
-// including where the language matches more than the value itself
-// (`a:VAL_indamedia` also hits `VAL_indamedia-targeted`). An option that would
-// leave nothing, or would not change what the grid shows, is not offered: a
-// second MC after an MC (implicit AND) is the case that made this the rule.
+// run the same predicate (parseSearchQuery) over the same fields, so they
+// cannot disagree — including where the language matches more than the value
+// itself (`a:VAL_indamedia` also hits `VAL_indamedia-targeted`). An option that would
+// leave nothing, would not change what the grid shows, or would bring every
+// item back is not offered: a second MC after an MC (implicit AND) is the case
+// that made this the rule, a key every item carries after OR the second.
 import { parseSearchQuery, tokenize, type SearchFields } from "./search-query";
 
 export type SuggestionKind = "mc" | "audience" | "topic" | "product" | "keyword";
 
 export type SuggestionSource = {
-  /** What the grid's filter reads for this item; null = the filter cannot see it. */
-  fields: SearchFields | null;
+  /** What the grid's filter reads for this item. */
+  fields: SearchFields;
   /** The raw values the item carries, by kind. An MC is its number and variant, `412a`. */
   facets: Array<{ kind: SuggestionKind; value: string | null | undefined }>;
 };
@@ -52,20 +53,10 @@ function tokenFor(kind: SuggestionKind, value: string): string {
   return ambiguous ? `"${value}"` : value;
 }
 
-/**
- * Which items the share grid keeps for a filter text. Blank text filters
- * nothing; otherwise an item the filter cannot read is not a match.
- */
-export function shareFilterMatches(input: string): (fields: SearchFields | null) => boolean {
-  if (input.trim() === "") return () => true;
-  const matches = parseSearchQuery(input);
-  return (fields) => fields !== null && matches(fields);
-}
-
 function shownCount(sources: SuggestionSource[], input: string): number {
-  const keep = shareFilterMatches(input);
+  const matches = parseSearchQuery(input);
   let n = 0;
-  for (const s of sources) if (keep(s.fields)) n++;
+  for (const s of sources) if (matches(s.fields)) n++;
   return n;
 }
 
@@ -105,7 +96,9 @@ export function filterSuggestions(sources: SuggestionSource[], input: string): F
   const out: Array<FilterSuggestion & { value: string }> = [];
   for (const o of byToken.values()) {
     const count = shownCount(sources, insertSuggestion(input, o.token));
-    if (count === 0 || count === before) continue;
+    // Nothing left, nothing changed, or every item back (after OR: the same
+    // as clearing the filter, Robi 2026-11-30): none of these filters.
+    if (count === 0 || count === before || count === sources.length) continue;
     out.push({ ...o, count });
   }
 

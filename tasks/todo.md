@@ -2032,3 +2032,26 @@ A böngészőben látszott: egy második MC ÉS-sel 0 találatot ad, és a telje
 *Önellenőrzés a terv ellen:* a diff a helperre, a komponensre, a gallery bekötésére és a két tesztfájlra szorítkozik; séma, API, más oldal nem változott. Nem kért dolog nincs benne.
 
 *Bump-javaslat (nem alkalmazva):* továbbra is `6.140.0` → `6.141.0` (minor), S1–S4 együtt.
+
+**S5 — OR után a mindent visszahozó opció elmarad; az assetek szűrhetők (Robi, 2026-11-30: „1 ok rejtsük el”, „régi hibát is javítsuk”, „verzió emelés ok”)**
+
+- **Touches:** a share oldal szűrője (`share-filter-suggestions.ts`, `ShareGallery`), új `share-filter-sources.ts`. Szemantikai modell nincs; a REBUILD_SPEC §6.10 a szűrőt nem írja le.
+- **Door:** kétirányú, csak UI, a nyilvános share oldalon; séma és API változatlan. A bump csak a `package.json`-ban és a CHANGELOG-ban.
+- **Gyökérok (asset):** a szűrő mezőit a gallery `searchFieldsByKey`-je adta, csak mátrix-elemekre és kreatívokra; az assetek a 6.124.0-ban (`4234af0`) kerültek a share-be, ebbe a térképbe nem, így minden szűrőszöveg kiejtette őket. **Mechanizmus-javítás:** egy builder minden elemfajtára (`shareFilterSources`), és a `SuggestionSource.fields` kötelező: egy kimaradt fajta típushiba, nem csendben eltűnő tile. A `shareFilterMatches` üres/nem üres különbsége csak a mező nélküli assetek miatt kellett, ezért megszűnt; a rács és a darabszám ugyanazt a `parseSearchQuery`-t futtatja ugyanazokon a mezőkön.
+- [x] S5a piros teszt (`mc:520b OR ` → `SZA 4` még ott volt) → a helper kihagyja a `count === sources.length` opciót.
+- [x] S5b piros teszt (`share-filter-sources.test.ts`, a modul hiánya) → a mátrix- és kreatív-mezők változatlanul átköltöztek, az asset mezői: fájlnév, brand, product, type, visualKeyword, comment, formátum, méret (a kreatívéval azonos körből; MC, template, mappa nincs neki). Facetek: product, keyword.
+- [x] S5c bump `6.140.0` → `6.141.0` (Robi: „verzió emelés ok”), CHANGELOG `[6.141.0]` (Added: a szűrő-javaslatok; Fixed: az assetek szűrése).
+
+**Review S5 (2026-11-30)**
+
+*Ellenőrzés:* `npx tsc --noEmit` 0 hiba. `npx eslint .` 0 hiba, 136 warning (változatlan). `npm test`: 143 fájl, 1387 teszt zöld (S4 után 142 / 1385; +1 fájl, +5 új teszt, −3 a megszűnt `null`-mező-ágra).
+
+*Böngésző* (saját `next dev` a worktree-ből, 6011-en, mert a 6001-et egy másik session szervere fogta; archivált `i2RmgaXzFWa6`, csak nézve; a `.env.local` link és a `launch.json` utána törölve): `mc:1c OR ` után a minden elemen lévő topic már nem jön fel; `a:VAL_adaptive` 12, a választás után a rács 12; üresen 20.
+
+*Amit nem néztem böngészőben:* assetes share-t. Az élő DB-ben egy van (`mn5VT7e_TfO8`, Erste, 3 asset), és nem archivált, így a megnyitása `view_count`-ot írna. Az asset-javítást a `share-filter-sources.test.ts` igazolja (a rács ugyanazt a mapet és predikátumot használja). Ha Robi megnyitja, ott látszik élőben.
+
+*Jóslat és eredmény:* a megjósolt változások teszttel igazolva; a komponensteszt mintájába egy 4. elem kellett, mert a 3 elemes mintában az `mc:412a OR mc:413a` mindent visszahozott, és az új szabály szerint helyesen eltűnt.
+
+*Önellenőrzés:* a diff a helperre, az új builderre, a gallery bekötésére, három tesztfájlra, a `package.json` verziójára és a CHANGELOG-ra szorítkozik. Nem kért dolog nincs benne.
+
+*Nyitott:* merge, push és deploy csak Robi szavára.

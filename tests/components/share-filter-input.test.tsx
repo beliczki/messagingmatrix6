@@ -30,6 +30,7 @@ const SOURCES = [
   item("412a", "HK_wlav"),
   item("412a", "VAL_adaptive"),
   item("413a", "HK_wlav", "easypay_wizzair"),
+  item("520b", "VAL_adaptive"),
 ];
 
 function Harness({ initial = "", sources = SOURCES }: { initial?: string; sources?: SuggestionSource[] }) {
@@ -78,8 +79,9 @@ describe("ShareFilterInput", () => {
     expect(t.options()).toEqual([
       "mc:412a2",
       "mc:413a1",
+      "mc:520b1",
       "a:HK_wlav2",
-      "a:VAL_adaptive1",
+      "a:VAL_adaptive2",
       "easypay_wizzair1",
     ]);
   });

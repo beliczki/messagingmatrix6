@@ -5,6 +5,17 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.143.1] — 2026-11-30
+
+### Added
+- Scripts that write a creative's headline, visual keyword and copy keyword in batches, overlay
+  them on share snapshots, and undo either run field by field (`scripts/creative-fields.ts`,
+  `scripts/share-field-overlay.ts`). Dry run unless `--live`; not yet run on live data.
+
+### Fixed
+- The public share page's history no longer lists a field run's id (`runId`, `restoreOf`) as a
+  changed field of a creative.
+
 ## [6.143.0] — 2026-11-30
 
 ### Added

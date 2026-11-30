@@ -2383,6 +2383,7 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
 - **Lecke-javaslat (Robi dönt):** egy „egyszer használható azonosító” ellenőrzése mindig ugyanabban a zárban történjen, mint a foglalás. Ide illik a `~/.agents/standards/db-reads.md` mellé egy sor („check-then-write egy id-re: advisory xact lock vagy unique index, és determinisztikus párhuzamossági teszt `waitForLockWaiter`-rel”).
 - **Mellékes lelet, nem javítva:** a képolvasás és a manifest audit sorai részleges objektumot írnak `version` nélkül, ezért ezeknél az entitásoknál a History fiók Restore gombja nem működik.
 - **Élő írás nem volt.** A 4. szelet adagjai és az 5. szelet overlay-e csak Robi szavára indulnak, a minta jóváhagyása után.
+- [x] **`6.143.1`** (az előkészítés és a share-történet javítása). Robi szavára („Bump to 6.143.1, merge and push”, 2026-11-30): az ág fast-forwarddal ment a main-be, push. **Deploy nem volt**: a dobozokon továbbra is a `6.143.0` fut, a share-történet javítása a következő deploy-jal megy ki.
 
 **Döntések (Robi, 2026-11-30):**
 - **D1** — saját Headline mező (`creatives.headline`), a Content fülön szerkeszthető.

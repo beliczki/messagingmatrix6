@@ -2383,7 +2383,47 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
 - **Lecke-javaslat (Robi dönt):** egy „egyszer használható azonosító” ellenőrzése mindig ugyanabban a zárban történjen, mint a foglalás. Ide illik a `~/.agents/standards/db-reads.md` mellé egy sor („check-then-write egy id-re: advisory xact lock vagy unique index, és determinisztikus párhuzamossági teszt `waitForLockWaiter`-rel”).
 - **Mellékes lelet, nem javítva:** a képolvasás és a manifest audit sorai részleges objektumot írnak `version` nélkül, ezért ezeknél az entitásoknál a History fiók Restore gombja nem működik.
 - **Élő írás nem volt.** A 4. szelet adagjai és az 5. szelet overlay-e csak Robi szavára indulnak, a minta jóváhagyása után.
-- [x] **`6.143.1`** (az előkészítés és a share-történet javítása). Robi szavára („Bump to 6.143.1, merge and push”, 2026-11-30): az ág fast-forwarddal ment a main-be, push. **Deploy nem volt**: a dobozokon továbbra is a `6.143.0` fut, a share-történet javítása a következő deploy-jal megy ki.
+- [x] **`6.143.1`** (az előkészítés és a share-történet javítása). Robi szavára („Bump to 6.143.1, merge and push”, 2026-11-30): az ág fast-forwarddal ment a main-be, push.
+
+**2026-11-30 — `6.143.1` deploy (Robi: „Deploy 6.143.1”)**
+- **Touches:**
+  - Egyetlen futásidejű változás: a share-oldal történet-route-ja (`src/app/share/[id]/history/route.ts`, `IGNORED_FIELDS` +`runId`, `restoreOf`). Ez csak olvas, `view_count` nincs.
+  - A két új lib-modult csak a scriptek és a tesztek importálják.
+  - A lockfile, a `templates/`, a `deploy/`, a `db/`, a `next.config` és az API változatlan, így nincs `npm ci` és nincs migráció.
+  - Szemantikai modell nincs; a REBUILD_SPEC (2026-09-06-i fájl) a share-történetet nem írja le.
+- **Door:** kétirányú (`git revert e5fcc19`, push, deploy). A blast radius mindkét tenant teljes újraindítása, és a build a custombrainnel közös doboz erőforrását használja.
+- **A scriptek ott lesznek a dobozon, de futtatni nem szabad őket** (CA): a 4. szelet élő futása egyirányú ajtó, saját review-kérés, száraz futás, mentési pont és Robi szava kell hozzá.
+- [x] Review: `~/agent-bus/requests/20261130-2257-mm6-6.143.1-deploy.md`. **CA: OK**, **Codex: OK with changes**; beépítve:
+  - a commit-ellenőrzés blokkoló: kézi `git pull --ff-only`, és a HEAD = `45f7656` a `mm6-deploy` előtt;
+  - a D5 csak akkor indul, ha minden D4-kapu átment;
+  - a custombrain állapota előtte és utána;
+  - az erste sikeres history-válaszában nincs `runId` / `restoreOf`;
+  - a telekom share-200 kapu kihagyva, mint az A és a B deploynál.
+- [x] D1 pre-flight (csak olvasva, Box B, ~21:55 UTC):
+  - mindkét HEAD `bd529be` (6.143.0, visszaállítási pont);
+  - 0 tracked módosítás, `templates/` tiszta, nincs `.next-old` / `.next-build`;
+  - a stamp = a lockfile (`7138f573…`);
+  - a `mm6-deploy` / `mm6-maint` azonos a repóéval;
+  - pm2 restartok 9 / 9, az error.log 0 / 0 sor;
+  - Node v24.22.3, Next 16.4.5;
+  - / 61%, 2383 MB elérhető;
+  - az `ls-remote` main `45f7656`.
+- [x] D4 telekom, 22:00–22:01 UTC. `mm6-deploy` rc 0, 57 s, a karbantartó oldal mögött 1 s, nincs `npm ci`, a legkisebb szabad memória 787 MB, kill nem kellett. Kapu, mind átment:
+  - HEAD `45f7656`, 6.143.1;
+  - pm2 online, restart 9 → 10;
+  - `/login` 200 (helyi és publikus), `/_next/image` 404;
+  - az error.log 0 sor, nincs maradék, 0 tracked;
+  - history 404 egy nem létező share-re;
+  - history 200 a `3_Ml4cJyfDkA` / `creative:17831`-re (1 szekció), `runId` / `restoreOf` nélkül;
+  - a custombrain online, restart 0, HTTP 200 (előtte is).
+  - Napló: `d1431-telekom-20261130-220012.log` (+ `.mem`), az infra-map rollback-mappájában.
+- [x] D5 erste, 22:01–22:02 UTC, előtte 1983 MB szabad. `mm6-deploy` rc 0, 40 s, a karbantartó oldal mögött 1 s, nincs `npm ci`, a legkisebb szabad memória 1280 MB. Kapu, mind átment:
+  - ugyanaz, mint a D4-nél (restart 9 → 10), és a `templates/` nem tér el a `bd529be`-től;
+  - az archivált `cf_cU6mgoWil` 200, a `view_count` előtte és utána 7;
+  - history 200 a `07nTfYNZSuJb` / `creative:15917`-re (2 szekció: a kreatív és a kártya), `runId` / `restoreOf` nélkül;
+  - a telekom `/login` továbbra is 200; mindkét error.log 0 sor; a custombrain változatlan.
+  - Napló: `d1431-erste-20261130-220135.log` (+ `.mem`), ugyanott.
+- Az élő appban nem kattintottam: a share-oldal történet-paneljét a route-válasz és a teszt fedi. A 4. szelet scriptjei ott vannak mindkét checkoutban, de nem futottak.
 
 **Döntések (Robi, 2026-11-30):**
 - **D1** — saját Headline mező (`creatives.headline`), a Content fülön szerkeszthető.

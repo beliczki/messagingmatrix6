@@ -2006,3 +2006,29 @@ Robi kérése (2026-11-29): „kéne nekem egy feature ide a filter inputba ha b
 *Bump-javaslat (nem alkalmazva):* `6.140.0` → `6.141.0` (minor: új, látható funkció a nyilvános share oldalon).
 
 *Nyitott:* bump, merge, push és deploy csak Robi szavára.
+
+**S4 — a darabszám az aktuális szűrővel számol (Robi, 2026-11-30: „Count with the filter”)**
+
+A böngészőben látszott: egy második MC ÉS-sel 0 találatot ad, és a teljes share-re szóló darabszám ezt nem jelzi. Döntés: az opció száma az, amit a rács a választás UTÁN mutatna, és ami nem változtat az eredményen (0 vagy ugyanannyi), az nem jelenik meg.
+- **Jóslat:** üres szűrőnél ugyanaz, mint eddig (0 < n < összes). `mc:412a ` után a többi MC eltűnik (ÉS-sel 0); `mc:412a OR ` után a többi MC újra ott van, az unió darabszámával. A gépelt szót a szám már lecseréltnek veszi. A Size és a Commented only szűrőt is beszámítja, mert a rács is: a gallery a `filtered`-et két lépésre bontja (Size + Commented → szöveg), és a javaslatok a köztes halmazon számolnak. Egy szűrő forrása így is egy marad.
+- **Seam:** ugyanaz a két tesztfájl; a helper `filterSuggestions(sources, input)` lesz, a komponens a forrásokat kapja, nem a kész listát.
+- [x] S4 piros tesztek → helper → komponens → gallery; tsc, lint, `npm test`; böngésző; commit.
+
+**Review S4 (2026-11-30)**
+
+*Ami változott:*
+- `share-filter-suggestions.ts`: a `filterSuggestions(sources, input)` most a gépelt szóra szűkít és kihagyja a már beírt tokent (a `suggestionsForInput` megszűnt, beleolvadt). A darabszám a `insertSuggestion(input, token)` szűrővel számol. Az opció elmarad, ha 0-t adna, vagy ha ugyanannyit, mint a szűrő a gépelt szó nélkül. Új export: `shareFilterMatches(input)`, a rács szöveges szűrője (üres szöveg mindent megtart; különben a mező nélküli elem kiesik). A rács és a darabszám ugyanezt hívja, így nem térhetnek el.
+- `ShareFilterInput`: `suggestions` helyett `sources` jön; a listát csak nyitott állapotban számolja.
+- `ShareGallery`: `filterSourceByKey` (elemkulcs → mezők + facetek, asset: `fields: null`); a `filtered` két lépés lett: `narrowed` (Size + Commented only), majd a szöveg `shareFilterMatches`-szel. A rács viselkedése nem változott (a szűrők felcserélhetők, a sorrend megmarad).
+
+*Piros előbb:* a helper-teszt 6 új esete piros volt (`mc:412a ` után még ott volt `mc:413a` stb.); utána 18/18 zöld, plusz 2 teszt a `shareFilterMatches`-re. A komponensteszt valódi forrásokból számol (9 teszt, köztük „`mc:412a ` után csak a szűkítő audience-ek”).
+
+*Ellenőrzés:* `npx tsc --noEmit` 0 hiba. `npx eslint .` 0 hiba, 136 warning (változatlan). `npm test` (integrációval): 142 fájl, 1385 teszt zöld (S3 után 1379; +6).
+
+*Böngésző* (helyi `dev:erste`, archivált `i2RmgaXzFWa6`, csak nézve; a `.env.local` link és a `launch.json` utána törölve): üresen ugyanaz, mint S3-ban (MC 4-4, audience 8/4). `mc:1b ` után üres a lista (egy MC-n belül minden audience és topic azonos, semmi nem szűkít): az S3-ban látott ÉS-csapda (`a:VAL_indamedia-targeted mc:1b` → 0) már nem kínálható. `mc:1c OR ` után a többi MC 8-cal (unió), `a:VAL_adaptive` 12; az `a:VAL_indamedia-targeted` nem jön, mert az 1c pont az, az unió nem változtatna. `a:VAL_indamedia ` után `mc:1c` 4, `mc:1d` 4, `a:VAL_indamedia-targeted` 4. `mc:1` + ↓↓↓ + Enter → `mc:1c `, az URL `q` követi, a rács 4. Size 300x250 bejelölve: a rács 5, az opciók 1-1 (MC), 2/1 (audience): a Size beszámít. Szerverhiba nincs; a konzol 404-ei az archivált share render-hívásai (ismert, S3).
+
+*Jóslat és eredmény:* minden megjósolt pont teljesült. Nem jósoltam meg: `OR` után a mindenhol azonos topic is feljön (`t:VAL_benefit_… 20`), mert az unió az egész share-re bővít, ami változás. Szabály szerint helyes, de lényegében „szűrő törlése”; ha zavar, egy sor a helperben (`count === sources.length` → kihagy), Robi dönt. Egy pontosan beírt token (`mc:1c` szóköz nélkül) nem kínálja önmagát, mert már a szűrőben van (S1 óta így).
+
+*Önellenőrzés a terv ellen:* a diff a helperre, a komponensre, a gallery bekötésére és a két tesztfájlra szorítkozik; séma, API, más oldal nem változott. Nem kért dolog nincs benne.
+
+*Bump-javaslat (nem alkalmazva):* továbbra is `6.140.0` → `6.141.0` (minor), S1–S4 együtt.

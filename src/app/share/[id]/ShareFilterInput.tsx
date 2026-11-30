@@ -5,14 +5,16 @@ import clsx from "clsx";
 import { Icon } from "@/app/_icons/Icon";
 import {
   SUGGESTION_KIND_LABEL,
+  filterSuggestions,
   insertSuggestion,
-  suggestionsForInput,
   type FilterSuggestion,
+  type SuggestionSource,
 } from "@/lib/share-filter-suggestions";
 
 // The share's filter input, offering what is worth filtering on (Robi,
 // 2026-11-29): clicking into it lists the MCs and keyword values in this share
-// as tokens of the query language, with how many items each leaves; typing
+// as tokens of the query language, with how many items the grid would show
+// after the pick, under the filter already typed (Robi, 2026-11-30); typing
 // narrows the list to the word being typed; picking writes the token in. The
 // filter text stays the one source of truth — a pick is an edit of it, so the
 // grid and the URL follow a pick exactly as they follow typing.
@@ -22,18 +24,23 @@ import {
 export default function ShareFilterInput({
   value,
   onChange,
-  suggestions,
+  sources,
 }: {
   value: string;
   onChange: (next: string) => void;
-  suggestions: FilterSuggestion[];
+  /** The items the grid holds before the text filter (size and comment filters applied). */
+  sources: SuggestionSource[];
 }) {
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
-  const visible = useMemo(() => suggestionsForInput(suggestions, value), [suggestions, value]);
+  // Counted only while the list is open: each option is a pass over the items.
+  const visible = useMemo(
+    () => (open ? filterSuggestions(sources, value) : []),
+    [open, sources, value],
+  );
   const showing = open && visible.length > 0;
   const activeIndex = active < visible.length ? active : -1;
 

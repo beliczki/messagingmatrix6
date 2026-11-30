@@ -6,21 +6,37 @@ import { useState } from "react";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import ShareFilterInput from "@/app/share/[id]/ShareFilterInput";
-import type { FilterSuggestion } from "@/lib/share-filter-suggestions";
+import type { SuggestionSource } from "@/lib/share-filter-suggestions";
+import { emptySearchFields } from "@/lib/search-query";
 import { click, mount, typeInto } from "./dom";
 
-const SUGGESTIONS: FilterSuggestion[] = [
-  { kind: "mc", token: "mc:412a", count: 10 },
-  { kind: "mc", token: "mc:413a", count: 9 },
-  { kind: "audience", token: "a:HK_wlav", count: 4 },
-  { kind: "keyword", token: "easypay_wizzair", count: 2 },
+function item(mc: string, audience: string, keyword: string | null = null): SuggestionSource {
+  return {
+    fields: {
+      ...emptySearchFields(),
+      mc: `mc${mc}`,
+      audience: audience.toLowerCase(),
+      free: (keyword ?? "").toLowerCase(),
+    },
+    facets: [
+      { kind: "mc", value: mc },
+      { kind: "audience", value: audience },
+      { kind: "keyword", value: keyword },
+    ],
+  };
+}
+
+const SOURCES = [
+  item("412a", "HK_wlav"),
+  item("412a", "VAL_adaptive"),
+  item("413a", "HK_wlav", "easypay_wizzair"),
 ];
 
-function Harness({ initial = "", suggestions = SUGGESTIONS }: { initial?: string; suggestions?: FilterSuggestion[] }) {
+function Harness({ initial = "", sources = SOURCES }: { initial?: string; sources?: SuggestionSource[] }) {
   const [value, setValue] = useState(initial);
   return (
     <>
-      <ShareFilterInput value={value} onChange={setValue} suggestions={suggestions} />
+      <ShareFilterInput value={value} onChange={setValue} sources={sources} />
       <output data-testid="value">{value}</output>
     </>
   );
@@ -59,22 +75,38 @@ describe("ShareFilterInput", () => {
     act(() => t.input.focus());
     expect(t.input.getAttribute("aria-expanded")).toBe("true");
     expect(t.groups()).toEqual(["MC", "Audience", "Keyword"]);
-    expect(t.options()).toEqual(["mc:412a10", "mc:413a9", "a:HK_wlav4", "easypay_wizzair2"]);
+    expect(t.options()).toEqual([
+      "mc:412a2",
+      "mc:413a1",
+      "a:HK_wlav2",
+      "a:VAL_adaptive1",
+      "easypay_wizzair1",
+    ]);
   });
 
-  it("narrows the list to the word being typed", () => {
+  it("narrows the list to the word being typed, counted as the grid shows it after the pick", () => {
     const t = setup();
     act(() => t.input.focus());
     typeInto(t.input, "mc:412a OR 41");
-    expect(t.options()).toEqual(["mc:413a9"]);
+    expect(t.options()).toEqual(["mc:413a3"]);
+  });
+
+  it("offers after a finished word only what still narrows the grid", () => {
+    const t = setup();
+    act(() => t.input.focus());
+    typeInto(t.input, "mc:412a ");
+    // mc:413a and the wizz keyword would leave nothing next to mc:412a.
+    expect(t.groups()).toEqual(["Audience"]);
+    expect(t.options()).toEqual(["a:HK_wlav1", "a:VAL_adaptive1"]);
   });
 
   it("writes the picked token into the filter and keeps the list open for the next one", () => {
     const t = setup({ initial: "41" });
     act(() => t.input.focus());
-    click(view!.container.querySelectorAll('[role="option"]')[1]!);
-    expect(t.value()).toBe("mc:413a ");
-    expect(t.options()).toEqual(["mc:412a10", "a:HK_wlav4", "easypay_wizzair2"]);
+    expect(t.options()).toEqual(["mc:412a2", "mc:413a1"]);
+    click(view!.container.querySelectorAll('[role="option"]')[0]!);
+    expect(t.value()).toBe("mc:412a ");
+    expect(t.options()).toEqual(["a:HK_wlav1", "a:VAL_adaptive1"]);
   });
 
   it("picks with the arrow keys and Enter", () => {
@@ -83,7 +115,7 @@ describe("ShareFilterInput", () => {
     t.key("ArrowDown");
     t.key("ArrowDown");
     const active = view!.container.querySelector('[aria-selected="true"]');
-    expect(active?.textContent).toBe("mc:413a9");
+    expect(active?.textContent).toBe("mc:413a1");
     expect(t.input.getAttribute("aria-activedescendant")).toBe(active?.id);
     t.key("Enter");
     expect(t.value()).toBe("mc:413a ");
@@ -113,7 +145,7 @@ describe("ShareFilterInput", () => {
   });
 
   it("shows no list when nothing is worth offering", () => {
-    const t = setup({ suggestions: [] });
+    const t = setup({ sources: [] });
     act(() => t.input.focus());
     expect(t.listbox()).toBeNull();
     expect(t.input.getAttribute("aria-expanded")).toBe("false");

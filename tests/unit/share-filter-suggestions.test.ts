@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterSuggestions,
   insertSuggestion,
-  suggestionsForInput,
+  shareFilterMatches,
   type FilterSuggestion,
   type SuggestionSource,
 } from "@/lib/share-filter-suggestions";
@@ -71,12 +71,12 @@ describe("filterSuggestions", () => {
       creative("413a", "SZA"),
     ];
     // SZA is on all five, so it would filter nothing.
-    expect(tokens(filterSuggestions(share))).toEqual(["mc:412a 3", "mc:413a 2"]);
+    expect(tokens(filterSuggestions(share, ""))).toEqual(["mc:412a 3", "mc:413a 2"]);
   });
 
   it("orders MCs by number, not as text", () => {
     const share = [creative("141c", "SZA"), creative("9a", "SZA"), creative("41a", "SZA")];
-    expect(filterSuggestions(share).map((s) => s.token)).toEqual([
+    expect(filterSuggestions(share, "").map((s) => s.token)).toEqual([
       "mc:9a",
       "mc:41a",
       "mc:141c",
@@ -85,7 +85,7 @@ describe("filterSuggestions", () => {
 
   it("offers nothing that keeps every item: a one-MC share has no MC option", () => {
     const share = [creative("412a", "SZA"), creative("412a", "SZK")];
-    expect(tokens(filterSuggestions(share))).toEqual(["SZA 1", "SZK 1"]);
+    expect(tokens(filterSuggestions(share, ""))).toEqual(["SZA 1", "SZK 1"]);
   });
 
   it("offers audience and topic keys with their prefixes, in kind order", () => {
@@ -94,7 +94,7 @@ describe("filterSuggestions", () => {
       card("101a", "HK_wlav", "HK_edukacio"),
       card("102a", "SZK_wlfinance", "HK_gamertech"),
     ];
-    expect(tokens(filterSuggestions(share))).toEqual([
+    expect(tokens(filterSuggestions(share, ""))).toEqual([
       "mc:101a 2",
       "mc:102a 1",
       "a:HK_wlav 2",
@@ -110,7 +110,7 @@ describe("filterSuggestions", () => {
       card("2a", "VAL_indamedia-targeted", "T1"),
       card("3a", "HK_wlav", "T1"),
     ];
-    const byToken = new Map(filterSuggestions(share).map((s) => [s.token, s.count]));
+    const byToken = new Map(filterSuggestions(share, "").map((s) => [s.token, s.count]));
     expect(byToken.get("a:VAL_indamedia")).toBe(2);
     expect(byToken.get("a:VAL_indamedia-targeted")).toBe(1);
   });
@@ -121,12 +121,12 @@ describe("filterSuggestions", () => {
       creative("1a", "SZA", "baba full"),
       creative("1a", "SZA", null),
     ];
-    expect(tokens(filterSuggestions(share))).toEqual(['"baba full" 1', "easypay_wizzair 1"]);
+    expect(tokens(filterSuggestions(share, ""))).toEqual(['"baba full" 1', "easypay_wizzair 1"]);
   });
 
   it("collapses the same value written in different case into one option", () => {
     const share = [creative("1a", "SZA"), creative("2a", "sza"), creative("3a", "SZK")];
-    const products = filterSuggestions(share).filter((s) => s.kind === "product");
+    const products = filterSuggestions(share, "").filter((s) => s.kind === "product");
     expect(tokens(products)).toEqual(["SZA 2", "SZK 1"]);
   });
 
@@ -134,36 +134,79 @@ describe("filterSuggestions", () => {
     // An asset: shown in the share, but no field the filter reads.
     const asset: SuggestionSource = { fields: null, facets: [] };
     const share = [creative("412a", "SZA"), creative("412a", "SZA"), asset];
-    expect(tokens(filterSuggestions(share))).toEqual(["mc:412a 2", "SZA 2"]);
+    expect(tokens(filterSuggestions(share, ""))).toEqual(["mc:412a 2", "SZA 2"]);
   });
 });
 
-describe("suggestionsForInput", () => {
-  const all = filterSuggestions([
+describe("filterSuggestions while the filter holds something", () => {
+  const mixed = [
     card("412a", "HK_wlav", "T1"),
     card("413a", "VAL_adaptive", "T1"),
     creative("520b", "SZA", "easypay_wizzair"),
     creative("520b", "SZK", null),
-  ]);
-
-  it("shows every option while nothing is being typed", () => {
-    expect(suggestionsForInput(all, "")).toEqual(all);
-    expect(suggestionsForInput(all, "mc:999z ").map((s) => s.token)).toEqual(
-      all.map((s) => s.token),
-    );
-  });
+  ];
 
   it("narrows to the word being typed, in any case", () => {
-    expect(suggestionsForInput(all, "41").map((s) => s.token)).toEqual(["mc:412a", "mc:413a"]);
-    expect(suggestionsForInput(all, "mc:412a OR hk_").map((s) => s.token)).toEqual([
-      "a:HK_wlav",
-    ]);
-    expect(suggestionsForInput(all, "WIZZ").map((s) => s.token)).toEqual(["easypay_wizzair"]);
+    expect(tokens(filterSuggestions(mixed, "41"))).toEqual(["mc:412a 1", "mc:413a 1"]);
+    expect(tokens(filterSuggestions(mixed, "mc:413a OR hk_"))).toEqual(["a:HK_wlav 2"]);
+    expect(tokens(filterSuggestions(mixed, "WIZZ"))).toEqual(["easypay_wizzair 1"]);
   });
 
   it("leaves out what the filter already holds", () => {
-    expect(suggestionsForInput(all, "mc:412a ").map((s) => s.token)).not.toContain("mc:412a");
-    expect(suggestionsForInput(all, "MC:412A ").map((s) => s.token)).not.toContain("mc:412a");
+    const after = (input: string) => filterSuggestions(mixed, input).map((s) => s.token);
+    expect(after("mc:412a OR mc:413a ")).not.toContain("mc:412a");
+    expect(after("MC:412A OR mc:413a ")).not.toContain("mc:412a");
+    expect(after("mc:412a OR mc:413a ")).not.toContain("mc:413a");
+  });
+
+  // Robi, 2026-11-30: a second MC after an MC is AND, which leaves nothing;
+  // the list must not offer it, and the count is what the grid shows after
+  // the pick, not what the whole share holds.
+  const share = [
+    creative("412a", "SZA", "wizz"),
+    creative("412a", "SZA"),
+    creative("413a", "SZA"),
+    creative("520b", "SZK"),
+  ];
+
+  it("counts what the grid shows after the pick, so an MC that would leave nothing is gone", () => {
+    // mc:412a holds two items, both SZA, one of them wizz: only wizz still narrows.
+    expect(tokens(filterSuggestions(share, "mc:412a "))).toEqual(["wizz 1"]);
+  });
+
+  it("after OR, counts the union", () => {
+    expect(tokens(filterSuggestions(share, "mc:412a OR "))).toEqual([
+      "mc:413a 3",
+      "mc:520b 3",
+      "SZA 3",
+      "SZK 3",
+    ]);
+  });
+
+  it("counts the word being typed as already replaced", () => {
+    expect(tokens(filterSuggestions(share, "52"))).toEqual(["mc:520b 1"]);
+    expect(tokens(filterSuggestions(share, "mc:412a 52"))).toEqual([]);
+    expect(tokens(filterSuggestions(share, "mc:412a OR 52"))).toEqual(["mc:520b 3"]);
+  });
+
+  it("offers nothing when the filter already leaves nothing", () => {
+    expect(filterSuggestions(share, "mc:999z ")).toEqual([]);
+  });
+});
+
+describe("shareFilterMatches", () => {
+  const item = fields({ mc: "mc412a" });
+
+  it("keeps everything, unreadable items too, while the filter is blank", () => {
+    expect(shareFilterMatches("")(null)).toBe(true);
+    expect(shareFilterMatches("  ")(item)).toBe(true);
+  });
+
+  it("drops an item it cannot read as soon as anything is typed", () => {
+    expect(shareFilterMatches("mc:412a")(item)).toBe(true);
+    expect(shareFilterMatches("mc:412a")(null)).toBe(false);
+    // Text with no term in it still filters: the grid drops unreadable items.
+    expect(shareFilterMatches("OR")(null)).toBe(false);
   });
 });
 

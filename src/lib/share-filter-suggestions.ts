@@ -4,10 +4,13 @@
 // both filters and shows how to type it. Only values already in the snapshot
 // and already searchable are offered.
 //
-// A count is answered by the grid's own predicate (parseSearchQuery over the
-// same fields), so it is exactly how many items the grid would show with that
-// token alone — including the cases where the language matches more than the
-// value itself (`a:VAL_indamedia` also hits `VAL_indamedia-targeted`).
+// A count is what the grid shows after the pick, under the filter already
+// typed (Robi, 2026-11-30, "Count with the filter"): the grid and the count
+// use the same predicate, `shareFilterMatches`, so they cannot disagree —
+// including where the language matches more than the value itself
+// (`a:VAL_indamedia` also hits `VAL_indamedia-targeted`). An option that would
+// leave nothing, or would not change what the grid shows, is not offered: a
+// second MC after an MC (implicit AND) is the case that made this the rule.
 import { parseSearchQuery, tokenize, type SearchFields } from "./search-query";
 
 export type SuggestionKind = "mc" | "audience" | "topic" | "product" | "keyword";
@@ -23,7 +26,7 @@ export type FilterSuggestion = {
   kind: SuggestionKind;
   /** What goes into the filter, e.g. `mc:412a`, `a:HK_wlav`, `"baba full"`. */
   token: string;
-  /** Items the grid would show with this token alone. */
+  /** Items the grid would show after this pick, with the rest of the filter. */
   count: number;
 };
 
@@ -49,36 +52,21 @@ function tokenFor(kind: SuggestionKind, value: string): string {
   return ambiguous ? `"${value}"` : value;
 }
 
-export function filterSuggestions(sources: SuggestionSource[]): FilterSuggestion[] {
-  const byToken = new Map<string, { kind: SuggestionKind; token: string; value: string }>();
-  for (const s of sources) {
-    for (const f of s.facets) {
-      const value = (f.value ?? "").trim();
-      // A double quote cannot be written inside a token of this language.
-      if (value === "" || value.includes('"')) continue;
-      const token = tokenFor(f.kind, value);
-      const key = token.toLowerCase();
-      if (!byToken.has(key)) byToken.set(key, { kind: f.kind, token, value });
-    }
-  }
+/**
+ * Which items the share grid keeps for a filter text. Blank text filters
+ * nothing; otherwise an item the filter cannot read is not a match.
+ */
+export function shareFilterMatches(input: string): (fields: SearchFields | null) => boolean {
+  if (input.trim() === "") return () => true;
+  const matches = parseSearchQuery(input);
+  return (fields) => fields !== null && matches(fields);
+}
 
-  const out: Array<FilterSuggestion & { value: string }> = [];
-  for (const o of byToken.values()) {
-    const matches = parseSearchQuery(o.token);
-    let count = 0;
-    for (const s of sources) if (s.fields && matches(s.fields)) count++;
-    // One that keeps every item, or none, filters nothing.
-    if (count === 0 || count === sources.length) continue;
-    out.push({ ...o, count });
-  }
-
-  out.sort((a, b) => {
-    const byKind = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
-    if (byKind !== 0) return byKind;
-    // numeric: MC9 before MC41 before MC141.
-    return a.value.localeCompare(b.value, undefined, { numeric: true, sensitivity: "base" });
-  });
-  return out.map(({ kind, token, count }) => ({ kind, token, count }));
+function shownCount(sources: SuggestionSource[], input: string): number {
+  const keep = shareFilterMatches(input);
+  let n = 0;
+  for (const s of sources) if (keep(s.fields)) n++;
+  return n;
 }
 
 // Where the word being typed starts: after the last space, or at an unclosed
@@ -89,18 +77,45 @@ function typedWordStart(input: string): number {
   return Math.max(input.lastIndexOf(" "), input.lastIndexOf("\t"), input.lastIndexOf("\n")) + 1;
 }
 
-/** The options for what the filter holds now: narrowed to the word being typed, minus tokens already in it. */
-export function suggestionsForInput(
-  all: FilterSuggestion[],
-  input: string,
-): FilterSuggestion[] {
+/**
+ * The options for what the filter holds now: the values the given items carry,
+ * narrowed to the word being typed, minus the tokens already in the filter,
+ * each counted as the grid would show it after the pick.
+ */
+export function filterSuggestions(sources: SuggestionSource[], input: string): FilterSuggestion[] {
   const present = new Set(tokenize(input).map((t) => t.toLowerCase()));
   const typed = input.slice(typedWordStart(input)).replace(/^"/, "").toLowerCase();
-  return all.filter((s) => {
-    const token = s.token.toLowerCase();
-    if (present.has(token)) return false;
-    return typed === "" || token.includes(typed);
+
+  const byToken = new Map<string, { kind: SuggestionKind; token: string; value: string }>();
+  for (const s of sources) {
+    for (const f of s.facets) {
+      const value = (f.value ?? "").trim();
+      // A double quote cannot be written inside a token of this language.
+      if (value === "" || value.includes('"')) continue;
+      const token = tokenFor(f.kind, value);
+      const key = token.toLowerCase();
+      if (byToken.has(key) || present.has(key)) continue;
+      if (typed !== "" && !key.includes(typed)) continue;
+      byToken.set(key, { kind: f.kind, token, value });
+    }
+  }
+
+  // A pick replaces the word being typed, so "before" is the filter without it.
+  const before = shownCount(sources, input.slice(0, typedWordStart(input)));
+  const out: Array<FilterSuggestion & { value: string }> = [];
+  for (const o of byToken.values()) {
+    const count = shownCount(sources, insertSuggestion(input, o.token));
+    if (count === 0 || count === before) continue;
+    out.push({ ...o, count });
+  }
+
+  out.sort((a, b) => {
+    const byKind = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);
+    if (byKind !== 0) return byKind;
+    // numeric: MC9 before MC41 before MC141.
+    return a.value.localeCompare(b.value, undefined, { numeric: true, sensitivity: "base" });
   });
+  return out.map(({ kind, token, count }) => ({ kind, token, count }));
 }
 
 /** The filter after picking a token: it replaces the word being typed, or follows the last finished one (AND). */

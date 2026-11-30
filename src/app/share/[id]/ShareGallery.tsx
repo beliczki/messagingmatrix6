@@ -16,8 +16,8 @@ import ThemeToggle from "@/app/_components/ThemeToggle";
 import ShareActionsMenu from "./ShareActionsMenu";
 import { bgClassFor, type PreviewBg } from "./preview-bg";
 import { Masonry, aspectEstimate } from "../../(app)/_components/Masonry";
-import { parseSearchQuery, type SearchFields } from "@/lib/search-query";
-import { filterSuggestions, type SuggestionSource } from "@/lib/share-filter-suggestions";
+import type { SearchFields } from "@/lib/search-query";
+import { shareFilterMatches, type SuggestionSource } from "@/lib/share-filter-suggestions";
 import ShareFilterInput from "./ShareFilterInput";
 import VideoThumb from "../../(app)/_components/VideoThumb";
 import { Html5PackageFrame } from "../../(app)/_components/Html5PackageFrame";
@@ -457,17 +457,18 @@ export default function ShareGallery({
     return m;
   }, [matrixItems, creatives]);
 
-  // What the filter offers when clicked into: the MCs, audience/topic keys,
-  // products and visual keywords of this share, each with the count the grid
-  // would show for it. Facets are the same values searchFieldsByKey reads, so
-  // a count is never for something the filter cannot find. An asset carries
-  // no fields the filter reads; it counts only towards the whole.
-  const filterOptions = useMemo(() => {
-    const sources: SuggestionSource[] = [];
+  // What the filter reads for each item, and the values it offers from it when
+  // clicked into: the MCs, audience/topic keys, products and visual keywords.
+  // Facets are the same values searchFieldsByKey reads, so an option is never
+  // for something the filter cannot find. An asset carries no fields the
+  // filter reads (fields: null), so any filter text hides it.
+  const filterSourceByKey = useMemo(() => {
+    const m = new Map<string, SuggestionSource>();
     for (const p of matrixItems) {
       const msg = p.message;
-      sources.push({
-        fields: searchFieldsByKey.get(`m-${p.messageId}-${p.size}`)!,
+      const key = `m-${p.messageId}-${p.size}`;
+      m.set(key, {
+        fields: searchFieldsByKey.get(key)!,
         facets: [
           { kind: "mc", value: `${msg.number}${msg.variant ?? ""}` },
           { kind: "audience", value: msg.audience },
@@ -476,8 +477,9 @@ export default function ShareGallery({
       });
     }
     for (const c of creatives) {
-      sources.push({
-        fields: searchFieldsByKey.get(`c-${c.id}`)!,
+      const key = `c-${c.id}`;
+      m.set(key, {
+        fields: searchFieldsByKey.get(key)!,
         facets: [
           { kind: "mc", value: c.mcNumber !== null ? `${c.mcNumber}${c.mcVariant ?? ""}` : null },
           { kind: "product", value: c.product },
@@ -485,20 +487,15 @@ export default function ShareGallery({
         ],
       });
     }
-    for (let i = 0; i < assets.length; i++) sources.push({ fields: null, facets: [] });
-    return filterSuggestions(sources);
+    for (const a of assets) m.set(`a-${a.id}`, { fields: null, facets: [] });
+    return m;
   }, [matrixItems, creatives, assets, searchFieldsByKey]);
 
-  const predicate = useMemo(() => parseSearchQuery(search), [search]);
-
-  const filtered = useMemo(() => {
+  // The size and comment filters first: the text filter's options are counted
+  // over what these leave (Robi, 2026-11-30), so a count is what the grid shows
+  // after the pick.
+  const narrowed = useMemo(() => {
     let out = items;
-    if (search.trim() !== "") {
-      out = out.filter((it) => {
-        const fields = searchFieldsByKey.get(it.key);
-        return fields ? predicate(fields) : false;
-      });
-    }
     if (sizeFilter.size > 0) {
       out = out.filter((it) => it.size !== null && sizeFilter.has(it.size));
     }
@@ -506,15 +503,17 @@ export default function ShareGallery({
       out = out.filter((it) => (commentCountByKey.get(it.itemKey) ?? 0) > 0);
     }
     return out;
-  }, [
-    items,
-    search,
-    predicate,
-    searchFieldsByKey,
-    sizeFilter,
-    commentedOnly,
-    commentCountByKey,
-  ]);
+  }, [items, sizeFilter, commentedOnly, commentCountByKey]);
+
+  const filterSources = useMemo(
+    () => narrowed.map((it) => filterSourceByKey.get(it.key)!),
+    [narrowed, filterSourceByKey],
+  );
+
+  const filtered = useMemo(() => {
+    const keep = shareFilterMatches(search);
+    return narrowed.filter((it) => keep(filterSourceByKey.get(it.key)!.fields));
+  }, [narrowed, search, filterSourceByKey]);
 
   // Author name persisted across visits.
   const [authorName, setAuthorNameState] = useState("");
@@ -739,11 +738,7 @@ export default function ShareGallery({
             sits left under the title; what changes how it is rendered or taken
             away sits right. */}
         <div className="share-gallery__controls mx-auto flex max-w-6xl flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-2">
-          <ShareFilterInput
-            value={search}
-            onChange={setSearch}
-            suggestions={filterOptions}
-          />
+          <ShareFilterInput value={search} onChange={setSearch} sources={filterSources} />
           <SizePill
             options={sizeOptions}
             counts={items}

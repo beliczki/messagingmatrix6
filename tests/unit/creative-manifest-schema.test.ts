@@ -2,8 +2,10 @@ import { describe, it, expect } from "vitest";
 import { creativeManifestSchema } from "@/lib/creative-manifest";
 
 // The manifest's form is the contract with the Codex delivery
-// (src/lib/creative-manifest.md). Keywords, as Robi decided on 2026-11-23:
-// 3–6 of them, lowercase, Hungarian, separated by commas.
+// (src/lib/creative-manifest.md). Keywords, as Robi decided on 2026-11-30
+// (replacing the 2026-11-23 "3–6 lowercase keywords"): one phrase on one line,
+// written as on the creative — `visual_keyword` what the picture shows,
+// `copy_keyword` the key phrase of the copy.
 
 function group(over: Record<string, unknown> = {}) {
   return {
@@ -11,8 +13,8 @@ function group(over: Record<string, unknown> = {}) {
     variant: "c",
     image_text: "ERSTE\nSzemélyi kölcsön",
     image_description: "Szemüveges férfi laptoppal.",
-    copy_keyword: "személyi kölcsön, fix kamat, karrierváltás",
-    visual_keyword: "férfi, kávézó, szemüveg, laptop",
+    copy_keyword: "15M Ft nagyobb terveidhez",
+    visual_keyword: "kosárlabdás zsákol",
     files: ["a_1080x1080.png"],
     ...over,
   };
@@ -25,30 +27,35 @@ function manifest(groups: unknown[], over: Record<string, unknown> = {}) {
 const parse = (m: unknown) => creativeManifestSchema.safeParse(m);
 
 describe("creativeManifestSchema", () => {
-  it("accepts 3 and 6 keywords and writes them as `a, b, c`", () => {
+  it("accepts one phrase per keyword, as Robi's examples", () => {
+    const r = parse(manifest([group()]));
+    expect(r.success).toBe(true);
+    expect(r.data!.groups[0]!.copy_keyword).toBe("15M Ft nagyobb terveidhez");
+    expect(r.data!.groups[0]!.visual_keyword).toBe("kosárlabdás zsákol");
+  });
+
+  it("keeps a comma, a product name or an abbreviation inside the phrase", () => {
     const r = parse(
       manifest([
-        group({ copy_keyword: "személyi kölcsön,fix kamat ,  karrierváltás" }),
-        group({ visual_keyword: "a, b, c, d, e, f", files: ["b_300x250.png"] }),
+        group({ copy_keyword: "lakás, amit a tiédnek hívhatsz" }),
+        group({ copy_keyword: "kamatmentes Munkáshitel", visual_keyword: "QR-kód ikonokkal", files: ["b_300x250.png"] }),
       ]),
     );
     expect(r.success).toBe(true);
-    expect(r.data!.groups[0]!.copy_keyword).toBe("személyi kölcsön, fix kamat, karrierváltás");
-    expect(r.data!.groups[1]!.visual_keyword).toBe("a, b, c, d, e, f");
+    expect(r.data!.groups[0]!.copy_keyword).toBe("lakás, amit a tiédnek hívhatsz");
+    expect(r.data!.groups[1]!.copy_keyword).toBe("kamatmentes Munkáshitel");
+    expect(r.data!.groups[1]!.visual_keyword).toBe("QR-kód ikonokkal");
   });
 
-  it("rejects fewer than 3 or more than 6 keywords", () => {
-    expect(parse(manifest([group({ copy_keyword: "egy, kettő" })])).success).toBe(false);
-    expect(parse(manifest([group({ visual_keyword: "a, b, c, d, e, f, g" })])).success).toBe(false);
+  it("trims the spaces around the phrase", () => {
+    const r = parse(manifest([group({ visual_keyword: "  kosárlabdás zsákol " })]));
+    expect(r.success).toBe(true);
+    expect(r.data!.groups[0]!.visual_keyword).toBe("kosárlabdás zsákol");
   });
 
-  it("rejects a keyword with a capital letter", () => {
-    expect(parse(manifest([group({ copy_keyword: "Személyi kölcsön, fix kamat, thm" })])).success).toBe(false);
-    expect(parse(manifest([group({ visual_keyword: "férfi, KÁVÉZÓ, laptop" })])).success).toBe(false);
-  });
-
-  it("rejects an empty keyword between two commas", () => {
-    expect(parse(manifest([group({ copy_keyword: "a, , b, c" })])).success).toBe(false);
+  it("rejects a blank or a multi-line keyword", () => {
+    expect(parse(manifest([group({ copy_keyword: "   " })])).success).toBe(false);
+    expect(parse(manifest([group({ visual_keyword: "kosárlabdás\nzsákol" })])).success).toBe(false);
   });
 
   it("rejects a file listed in two groups", () => {

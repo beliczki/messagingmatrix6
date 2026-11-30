@@ -3,7 +3,7 @@
 // When Codex produces a delivery it also writes a `manifest.json` (form and
 // instruction: `creative-manifest.md` next to this file). Each group holds one
 // MC + variant whose files share the same text: the text on the picture, its
-// description, and the keywords of the copy and of the visual. This fills the
+// description, the key phrase of the copy and the keyword of the visual. This fills the
 // matching creatives from it, so the matrix does not have to read the pictures
 // afterwards.
 //
@@ -12,9 +12,9 @@
 //   creatives. No match, several matches, or a creative that carries another
 //   MC or variant than the group are reported and never written.
 // - Only empty fields are filled, all six of them. A filled `image_text` or
-//   `visual_keyword` stays as it is. So `visual_keyword` has two senses from
-//   here on: on old rows a file-name slice (REBUILD_SPEC §6.4), on rows filled
-//   from a manifest the keywords of the visual description.
+//   `visual_keyword` stays as it is. On old rows `visual_keyword` is still a
+//   file-name slice (REBUILD_SPEC §6.4); those are being replaced by what the
+//   picture shows (tasks/todo.md, 2026-11-30, "Kreatív dialógus").
 // - `image_read_model = codex-manifest` marks the text as given by whoever made
 //   the picture, not read off it.
 // - Every write is one audit row (before: the empty values), inside one
@@ -33,35 +33,26 @@ export const MANIFEST_READ_MODEL = "codex-manifest";
 
 const nonBlank = z.string().trim().min(1);
 
-// 3–6 keywords, lowercase, Hungarian, separated by commas (Robi, 2026-11-23).
-// Spacing around the commas is normalised to `a, b, c`; anything else is
-// refused, not repaired — the manifest is a contract, and a repaired keyword
-// would be one nobody wrote.
-const keywords = z.string().transform((raw, ctx) => {
-  const parts = raw.split(",").map((p) => p.trim());
-  if (parts.some((p) => p === "")) {
-    ctx.addIssue({ code: "custom", message: `üres kulcsszó: "${raw}"` });
-    return z.NEVER;
-  }
-  if (parts.length < 3 || parts.length > 6) {
-    ctx.addIssue({ code: "custom", message: `3–6 kulcsszó kell, itt ${parts.length} van: "${raw}"` });
-    return z.NEVER;
-  }
-  const capital = parts.find((p) => p !== p.toLocaleLowerCase("hu-HU"));
-  if (capital) {
-    ctx.addIssue({ code: "custom", message: `a kulcsszó kisbetűs legyen: "${capital}"` });
-    return z.NEVER;
-  }
-  return parts.join(", ");
-});
+// One phrase on one line, Hungarian, written as on the creative (Robi,
+// 2026-11-30, replacing the 2026-11-23 "3–6 lowercase keywords"):
+// `visual_keyword` is what the picture shows ("kosárlabdás zsákol"),
+// `copy_keyword` the key phrase of the copy ("15M Ft nagyobb terveidhez"), not
+// the whole headline. A comma, a product name or an abbreviation inside the
+// phrase stays. Only the outer spaces are trimmed; a blank or multi-line value
+// is refused, not repaired — the manifest is a contract.
+const keyword = z
+  .string()
+  .trim()
+  .min(1, "üres kulcsszó")
+  .refine((v) => !/[\r\n]/.test(v), { message: "a kulcsszó egy kifejezés, egy sorban" });
 
 const groupSchema = z.strictObject({
   mc: z.number().int().positive(),
   variant: z.string().regex(/^[a-z]$/, "a variáns egy kisbetű (a, b, c …)"),
   image_text: nonBlank,
   image_description: nonBlank,
-  copy_keyword: keywords,
-  visual_keyword: keywords,
+  copy_keyword: keyword,
+  visual_keyword: keyword,
   files: z.array(nonBlank).min(1),
 });
 

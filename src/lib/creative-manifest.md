@@ -8,9 +8,9 @@ A szerződés a `creative-manifest.ts` zod-sémája (`creativeManifestSchema`); 
 >
 > - `image_text`: a képen álló szöveg betűhíven, sorokra tördelve (`\n`), a logóval (`ERSTE`), a THM-mel és a gombfelirattal együtt. Ha nincs szöveg: `Nincs szöveg a képen.`
 > - `image_description`: egy-két mondat arról, mi látszik a képen (szereplő, helyszín, tárgyak, elrendezés).
-> - `copy_keyword`: a headline és a copy kulcsszavai.
-> - `visual_keyword`: a vizuális leírás kulcsszavai.
-> - Kulcsszó-forma: 3–6 kulcsszó, kisbetűvel, magyarul, vesszővel elválasztva, pl. `személyi kölcsön, fix kamat, karrierváltás`.
+> - `visual_keyword`: egy kifejezés arról, mit mutat a kép, pl. `kosárlabdás zsákol`.
+> - `copy_keyword`: a szöveg kulcskifejezése, pl. `15M Ft nagyobb terveidhez`. Nem a teljes headline, hanem a lényege.
+> - Kulcsszó-forma: egy kifejezés, egy sorban, magyarul. Kisbetűvel kezdődik, de a terméknév, a tulajdonnév és a rövidítés úgy marad, ahogy a kreatívon áll (`kamatmentes Munkáshitel`, `QR-kód ikonokkal`). Felsorolás nem kell.
 > - `files`: a fájlnevek pontosan úgy, ahogy feltöltésre kerülnek (kiterjesztéssel). Egy fájl csak egy csoportban szerepelhet.
 > - Más kulcsot ne írj; a betöltő az ismeretlen kulcsot is elutasítja.
 
@@ -25,8 +25,8 @@ A szerződés a `creative-manifest.ts` zod-sémája (`creativeManifestSchema`); 
       "variant": "c",
       "image_text": "ERSTE\nSzemélyi kölcsön\nTHM 8,92%",
       "image_description": "Szemüveges férfi laptoppal egy kávézóban, jobbra a szöveg.",
-      "copy_keyword": "személyi kölcsön, fix kamat, karrierváltás",
-      "visual_keyword": "férfi, kávézó, szemüveg, laptop",
+      "copy_keyword": "személyi kölcsön karrierváltáshoz",
+      "visual_keyword": "szemüveges férfi laptoppal kávézóban",
       "files": [
         "ERSTE_SZK_MC101_c_karrier_n1_1080x1080.png",
         "ERSTE_SZK_MC101_c_karrier_n1_300x250.png"

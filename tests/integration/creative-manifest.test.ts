@@ -61,8 +61,8 @@ function manifest(files: string[], over: Record<string, unknown> = {}) {
         variant: "c",
         image_text: "ERSTE\nSzemélyi kölcsön\nTHM 8,92%",
         image_description: "Szemüveges férfi laptoppal egy kávézóban.",
-        copy_keyword: "személyi kölcsön, fix kamat, karrierváltás",
-        visual_keyword: "férfi, kávézó, szemüveg, laptop",
+        copy_keyword: "személyi kölcsön karrierváltáshoz",
+        visual_keyword: "szemüveges férfi laptoppal kávézóban",
         files,
         ...over,
       },
@@ -99,8 +99,8 @@ describe("applyCreativeManifest", () => {
     const after = await reload(c.id);
     expect(after.imageText).toBe("ERSTE\nSzemélyi kölcsön\nTHM 8,92%");
     expect(after.imageDescription).toBe("Szemüveges férfi laptoppal egy kávézóban.");
-    expect(after.copyKeyword).toBe("személyi kölcsön, fix kamat, karrierváltás");
-    expect(after.visualKeyword).toBe("férfi, kávézó, szemüveg, laptop");
+    expect(after.copyKeyword).toBe("személyi kölcsön karrierváltáshoz");
+    expect(after.visualKeyword).toBe("szemüveges férfi laptoppal kávézóban");
     expect(after.imageReadModel).toBe("codex-manifest");
     expect(after.imageReadAt).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
     expect(after.updatedAt).not.toBe(OLD);
@@ -121,8 +121,8 @@ describe("applyCreativeManifest", () => {
     });
     expect(JSON.parse(audit[0]!.after!)).toMatchObject({
       imageText: "ERSTE\nSzemélyi kölcsön\nTHM 8,92%",
-      copyKeyword: "személyi kölcsön, fix kamat, karrierváltás",
-      visualKeyword: "férfi, kávézó, szemüveg, laptop",
+      copyKeyword: "személyi kölcsön karrierváltáshoz",
+      visualKeyword: "szemüveges férfi laptoppal kávézóban",
       imageReadModel: "codex-manifest",
     });
   });
@@ -148,15 +148,15 @@ describe("applyCreativeManifest", () => {
     expect(after.imageReadAt).toBe("2026-11-23 17:15:47");
     expect(after.imageReadModel).toBe("kepleltar-v1");
     expect(after.imageDescription).toBe("Szemüveges férfi laptoppal egy kávézóban.");
-    expect(after.copyKeyword).toBe("személyi kölcsön, fix kamat, karrierváltás");
+    expect(after.copyKeyword).toBe("személyi kölcsön karrierváltáshoz");
   });
 
   it("counts an empty string as empty", async () => {
     const c = await creative({ visualKeyword: "", copyKeyword: "  " });
     await applyCreativeManifest(db, erste.id, manifest([F1]), { dry: false });
     const after = await reload(c.id);
-    expect(after.visualKeyword).toBe("férfi, kávézó, szemüveg, laptop");
-    expect(after.copyKeyword).toBe("személyi kölcsön, fix kamat, karrierváltás");
+    expect(after.visualKeyword).toBe("szemüveges férfi laptoppal kávézóban");
+    expect(after.copyKeyword).toBe("személyi kölcsön karrierváltáshoz");
   });
 
   it("reports a file with no active creative, and matches neither an archived one nor another client's", async () => {
@@ -278,7 +278,7 @@ describe("applyCreativeManifest", () => {
   it("refuses a malformed manifest, before any write", async () => {
     const c = await creative();
     await expect(
-      applyCreativeManifest(db, erste.id, manifest([F1], { copy_keyword: "Személyi Kölcsön, Fix Kamat, X" }), {
+      applyCreativeManifest(db, erste.id, manifest([F1], { copy_keyword: "személyi kölcsön\nkarrierváltáshoz" }), {
         dry: false,
       }),
     ).rejects.toThrow();

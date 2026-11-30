@@ -17,6 +17,8 @@ import ShareActionsMenu from "./ShareActionsMenu";
 import { bgClassFor, type PreviewBg } from "./preview-bg";
 import { Masonry, aspectEstimate } from "../../(app)/_components/Masonry";
 import { parseSearchQuery, type SearchFields } from "@/lib/search-query";
+import { filterSuggestions, type SuggestionSource } from "@/lib/share-filter-suggestions";
+import ShareFilterInput from "./ShareFilterInput";
 import VideoThumb from "../../(app)/_components/VideoThumb";
 import { Html5PackageFrame } from "../../(app)/_components/Html5PackageFrame";
 import { creativeMediaKind } from "@/lib/creative-media-kind";
@@ -455,6 +457,38 @@ export default function ShareGallery({
     return m;
   }, [matrixItems, creatives]);
 
+  // What the filter offers when clicked into: the MCs, audience/topic keys,
+  // products and visual keywords of this share, each with the count the grid
+  // would show for it. Facets are the same values searchFieldsByKey reads, so
+  // a count is never for something the filter cannot find. An asset carries
+  // no fields the filter reads; it counts only towards the whole.
+  const filterOptions = useMemo(() => {
+    const sources: SuggestionSource[] = [];
+    for (const p of matrixItems) {
+      const msg = p.message;
+      sources.push({
+        fields: searchFieldsByKey.get(`m-${p.messageId}-${p.size}`)!,
+        facets: [
+          { kind: "mc", value: `${msg.number}${msg.variant ?? ""}` },
+          { kind: "audience", value: msg.audience },
+          { kind: "topic", value: msg.topic },
+        ],
+      });
+    }
+    for (const c of creatives) {
+      sources.push({
+        fields: searchFieldsByKey.get(`c-${c.id}`)!,
+        facets: [
+          { kind: "mc", value: c.mcNumber !== null ? `${c.mcNumber}${c.mcVariant ?? ""}` : null },
+          { kind: "product", value: c.product },
+          { kind: "keyword", value: c.visualKeyword },
+        ],
+      });
+    }
+    for (let i = 0; i < assets.length; i++) sources.push({ fields: null, facets: [] });
+    return filterSuggestions(sources);
+  }, [matrixItems, creatives, assets, searchFieldsByKey]);
+
   const predicate = useMemo(() => parseSearchQuery(search), [search]);
 
   const filtered = useMemo(() => {
@@ -705,29 +739,11 @@ export default function ShareGallery({
             sits left under the title; what changes how it is rendered or taken
             away sits right. */}
         <div className="share-gallery__controls mx-auto flex max-w-6xl flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-2">
-          <div className="share-gallery__search input-box relative min-w-[13rem] flex-1 sm:max-w-sm">
-            <Icon
-              name="filter"
-              className="input-box__icon pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filter… mc:141c, keyword, OR …"
-              title={'Free text searches every field in this share. Prefixes: mc: (MC#), a: (audience), t: (topic). AND implicit, OR explicit. Quote "two words" for phrases.'}
-              className="w-full rounded-md border border-slate-200 bg-white py-2 pl-7 pr-7 text-sm focus:border-slate-500 focus:outline-none sm:py-1 sm:text-xs"
-            />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear filter"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <Icon name="close" className="size-3.5" />
-              </button>
-            ) : null}
-          </div>
+          <ShareFilterInput
+            value={search}
+            onChange={setSearch}
+            suggestions={filterOptions}
+          />
           <SizePill
             options={sizeOptions}
             counts={items}

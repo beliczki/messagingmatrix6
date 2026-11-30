@@ -36,7 +36,9 @@ const WILDCARD_FIELDS = new Set<keyof SearchFields>(["createdDate", "createdTime
 
 const NARROWING_PREFIXES = new Set(["a", "t", "s", "p", "mc"]);
 
-function tokenize(input: string): string[] {
+// Exported for the share filter's suggestions, which must see the same tokens
+// the parser sees (a quoted phrase is one token, not two words).
+export function tokenize(input: string): string[] {
   const out: string[] = [];
   let i = 0;
   while (i < input.length) {

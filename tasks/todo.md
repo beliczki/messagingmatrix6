@@ -1948,3 +1948,61 @@ Robi kérése (2026-11-27, két képernyőképpel, a megosztott jegyzetmappában
 **Nyitva Robinak:** a `creatives.banner_version` (kézzel írt) és a fájlnév `_nN`-je két forrás ugyanarra a released versionre. A fejléc most az `_nN`-t mutatja; `_nN` nélküli fájlnál „n1”-et.
 
 **Rollback:** elbukó build → semmi nem változott, a régi build szolgál ki (`git -C /var/www/mm6-<t> reset --hard 8f1bd85`). Nem jön fel → maint marad, `.next-old` vissza, reset `8f1bd85`, `pm2 restart`, `/login` 200, maint off. Siker után → `git revert -m 1 <merge>`, push, deploy.
+
+## 2026-11-30 — Share oldal: a szűrőinput opciókat kínál (MC-k, kulcsszavak) (ÉPÜL; Robi: „Igen, javaslat szerint”; ág `claude/share-filter-autocomplete-0d39da`, a main `90af4df`-ből)
+
+Robi kérése (2026-11-29): „kéne nekem egy feature ide a filter inputba ha belekattintok akkor listázza ki az MC-ket ami a shareben van (amire lenne lehetőség filterezni) meg a kulcsszavakat amire értelme lenne filterezni, mint egy opciókat kínáló auto complete”. Képernyőkép és a kérdések a megosztott jegyzetmappában (`share-filter-autocomplete-kerdesek-2026-11-29.md`).
+
+**Megfigyelve (2026-11-29, kód + élő DB csak olvasva):**
+- A szűrő a `ShareGallery.tsx` inputja; a `searchFieldsByKey` építi a mezőket (mátrix: `mc` = `mc{szám}{variáns} {pmmid}`, `audience`/`topic` kulcs, `free`; kreatív: `mc`, `free` a fájlnévből, brand, product, type, template, `visualKeyword`, comment, formátum, méret, mappanév), a `parseSearchQuery` szűr.
+- A képernyőképes share (`g8PNWX9U5iMM`): 19 kreatív, MC412a és MC413a, mindegyik `SZA`, 10 méret, nincs visualKeyword. Erste share-ek kreatívjain 1121-ből 245-ben van `visualKeyword`; 5 share hordoz mátrix-üzenetet (audience/topic kulcsok, pl. `HK_wlav`).
+- A share felülete csak az MC-t és a fájlnevet mutatja; a többi mező a nyilvános payloadban van és kereshető.
+- Mellékes, nem javítom itt: az assetek (`a-{id}`) nincsenek a `searchFieldsByKey`-ben, így bármilyen szűrő elrejti az összes assetet.
+
+**Touches:** a share oldal szűrőinputja (`src/app/share/[id]/ShareGallery.tsx`), új tiszta helper `src/lib/share-filter-suggestions.ts`, új komponens `src/app/share/[id]/ShareFilterInput.tsx`; a `search-query.ts` nyelve nem változik (a `tokenize` exportot kap). Dokumentum: REBUILD_SPEC §6.10 (Drive, 2026-11-27) a share oldalt még bal oldali sávval írja le, a szűrőről nem szól; szemantikai modell, ami lefedné, nincs. A „keywords” szó a projektben a Settings → Keywords listákat jelenti; itt a snapshot kulcsszó-jellegű mezőit értem rajta (Robi jóváhagyta).
+
+**Döntések (Robi, 2026-11-30: „Igen, javaslat szerint”):**
+- Opciók: MC (`mc:412a`), `a:` audience-kulcs, `t:` topic-kulcs, a kreatív `visualKeyword`-je és a product. Méret nem (arra a Size pill). Csak az az opció jelenik meg, ami szűkít: legalább egy, de nem minden elemre illik. A belső nevek így láthatók: rendben.
+- Gépelés közben a lista a gépelt szóra szűkül.
+- A választás a gépelt szót cseréli, különben szóközzel hozzáfűz (= ÉS); `OR`-t nem tesz be magától.
+- Darabszám opciónként a teljes share-en (mint a Size pill).
+
+**Door:** kétirányú (`git revert`), csak kliens, nyilvános oldal, csak a snapshotban már meglévő adat. Nincs séma, route, MCP, szerver. Planning review nem kell.
+
+**Jóslat:**
+- Változik: fókuszra/kattintásra lenyílik a lista, csoportonként (MC, Audience, Topic, Product, Keyword), darabszámmal; gépelésre szűkül; kattintás vagy ↓/↑ + Enter beírja a tokent; Escape és kívül-kattintás zár.
+- Nem változik: a szűrés eredménye ugyanarra a szövegre; az URL `?q` ugyanúgy frissül, mint gépeléskor; a Size és a Commented only; Enter kijelölés nélkül nem csinál semmit.
+- A darabszám a rács `parseSearchQuery`-jével számol, így egy opció száma = ahány elemet a rács mutatna, ha csak az a token állna a szűrőben.
+- Ismeretlen: a hosszú topic-kulcsok szélessége a listában (truncate + title).
+
+**Seam:** a helper (`tests/unit/share-filter-suggestions.test.ts`) és a `ShareFilterInput` komponens (`tests/components/share-filter-input.test.tsx`, a meglévő `dom.ts` kerettel). Piros előbb.
+
+**Szeletek:**
+- [x] S1 Helper + piros-zöld tesztek: opciók a forrásokból, darabszám, szűkítő szabály, sorrend, idézés, gépelt szóra szűkítés, már beírt token kihagyása, a választás beillesztése.
+- [x] S2 `ShareFilterInput` (combobox: listbox aria, ↓/↑/Enter/Escape, kívül-kattintás) + komponensteszt; bekötés a `ShareGallery`-be; `component-inventory.md`.
+- [x] S3 tsc, lint, `npm test`; böngésző egy helyi share-en (`dev:erste`, csak nézve); review-szakasz; bump-javaslat (minor), nem alkalmazva.
+
+**Review (2026-11-30)**
+
+*Ami elkészült* (`claude/share-filter-autocomplete-0d39da`):
+- `src/lib/share-filter-suggestions.ts`: `filterSuggestions` (opciók és darabszám a rács `parseSearchQuery`-jével; csak 0 < n < összes; sorrend MC → Audience → Topic → Product → Keyword, az MC szám szerint), `suggestionsForInput` (a gépelt szóra szűkít, a már beírt tokent kihagyja), `insertSuggestion` (a gépelt szót cseréli, különben hozzáfűz). A `search-query.ts`-ben a `tokenize` exportot kapott, a viselkedése nem változott.
+- `src/app/share/[id]/ShareFilterInput.tsx`: a régi input-blokk ugyanazokkal a classokkal, plusz combobox (`role="combobox"`, listbox, `aria-activedescendant`), ↓/↑/Enter/Escape, blurre zár, a lista `mousedown`-ja nem veszi el a fókuszt; Enter csak kijelölt opciót ír be. `ShareGallery`: `filterOptions` memo a mátrix-elemekből és a kreatívokból; az assetek csak az egészbe számítanak.
+- `component-inventory.md`: a `share-gallery__suggestions` család.
+
+*Piros előbb:* a helper-teszt (15) és a komponensteszt (8) a modul, illetve a komponens hiányában piros volt; az implementáció után elsőre zöld.
+
+*Ellenőrzés:* `npx tsc --noEmit` 0 hiba. `npm run lint` 0 hiba, 136 warning (ugyanannyi, mint a 6.140.0-n; a `ShareGallery.tsx` 6 warningja azonos a main-ével). `npm test` (integrációval, `mm6-test-pg`): 142 fájl, 1379 teszt zöld (a 6.140.0-n 140 / 1356; +2 fájl, +23 teszt).
+
+*Böngésző* (helyi `dev:erste`, 6001, az élő DB-n, csak nézve): az archivált `i2RmgaXzFWa6` share-en, mert archivált share-nél a `view_count` nem nő, így DB-írás nem volt. Kattintásra MC (`mc:1a`–`mc:1e`, 4-4) és Audience csoport; a mindenhol azonos topic nem jön fel; `a:VAL_adaptive` 8, mert a `-targeted`-et is fogja, ahogy jósoltam. „inda” → 2 opció, a rács élőben 8 elemre szűkül; kattintás → `a:VAL_indamedia-targeted `, a rács 4 elem, az URL `?q=` követi. Escape zár, ↓ nyit és jelöl, Enter beír. Sötét témában a lista az input felületét, szövegét és keretét kapja (computed style-lal nézve, a panel rejtett volt). A tile-ok „render failed”-je: az archivált share-t a render-route elutasítja, ez nem ennek a változásnak a hatása.
+
+*Jóslat és eredmény:* a megjósolt változások teszttel és böngészőben igazolva. Ami nem változik: a `search-query.test.ts` 43 tesztje zöld; a Size és a Commented only kódja érintetlen. A lista legalább az input szélessége, legfeljebb `sm:max-w-lg`; a teszt-share-ben nem kellett vágni. Hosszú topic-kulcsot böngészőben nem láttam.
+
+*Amit a böngésző megmutatott (Robi dönt):* egy második MC választása ÉS-sel fűződik, és 0 találatot ad (`a:VAL_indamedia-targeted mc:1b` → „Nothing in this share matches”). A darabszám a teljes share-re szól, nem az aktuális szűrőre, így ezt nem jelzi előre. Két út: (a) a darabszám az aktuális szűrővel együtt számol, és a 0-s opció elmarad; (b) azonos fajtájú token (MC után MC) `OR`-ral fűződik.
+
+*Mellékes, nyitva:* az assetek (`a-{id}`) nincsenek a `searchFieldsByKey`-ben, így bármilyen szűrő elrejti az összes assetet (a main-en is így van). Az URL `q`-ja a választás utáni szóközt is viszi (`q=mc:412a+`): ártalmatlan. A REBUILD_SPEC §6.10 a szűrőt nem írja le; nem szerkesztettem.
+
+*Önellenőrzés a terv ellen* (kétirányú ajtó, kis blast radius): a diff a négy döntést valósítja meg: 2 új forrásfájl, a `ShareGallery` bekötése, egy `export` a `search-query.ts`-ben, 2 tesztfájl, a tesztkeret `scrollIntoView`-pótléka, inventory, todo. Nem kért dolog nincs benne.
+
+*Bump-javaslat (nem alkalmazva):* `6.140.0` → `6.141.0` (minor: új, látható funkció a nyilvános share oldalon).
+
+*Nyitott:* bump, merge, push és deploy csak Robi szavára.

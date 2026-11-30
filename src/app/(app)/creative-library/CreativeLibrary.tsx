@@ -126,6 +126,7 @@ type Creative = {
   bannerVersion: string | null;
   visualKeyword: string | null;
   copyKeyword: string | null;
+  headline: string | null;
   mcNumber: number | null;
   mcVariant: string | null;
   fileId: string | null;
@@ -485,6 +486,7 @@ export default function CreativeLibrary() {
           bannerVersion: null,
           visualKeyword: null,
           copyKeyword: null,
+          headline: null,
           mcNumber: m.number,
           mcVariant: variant,
           fileId: null,

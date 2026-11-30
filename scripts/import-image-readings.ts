@@ -4,7 +4,8 @@
 //
 // Re-runnable by design: the inventory is filled in rounds, so this skips rows
 // whose text is unchanged and only writes what moved. That also makes it the
-// tool for the next 850 rows, not a one-shot import.
+// tool for the next 850 rows, not a one-shot import. The matching and the write
+// are in `src/lib/image-readings.ts`.
 //
 // The sheet's first column is the path the export wrote
 // (`<class>/MC<number>_<slug>/<size>__<letter>[_nN].<ext>`), which is how a row
@@ -16,14 +17,10 @@
 //     "~/ERSTE Addressable AI Agent/problematic creatives/Problematic_creatives_kepleltar.xlsx" \
 //     --model "gpt-4o-mini" [--client erste] [--dry]
 import xlsx from "node-xlsx";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, creatives } from "@/db/schema";
-import { writeAudit } from "@/lib/audit";
-import { parseCreativeFilename } from "@/lib/parse-creative-filename";
-import { nowUtc } from "@/db/schema";
-
-type SheetRow = { rel: string; id?: number; mc: number; size: string; letter: string; version: number; ext: string; text: string; desc: string };
+import { applyImageReadings, type ReadingRow } from "@/lib/image-readings";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -40,9 +37,9 @@ function parseArgs() {
   };
 }
 
-function readSheet(path: string): SheetRow[] {
+function readSheet(path: string): ReadingRow[] {
   const rows = (xlsx.parse(path)[0]!.data as unknown[][]).slice(1);
-  const out: SheetRow[] = [];
+  const out: ReadingRow[] = [];
   for (const r of rows) {
     const rel = String(r[0] ?? "");
     const text = String(r[2] ?? "").trim();
@@ -89,62 +86,19 @@ async function main() {
     .from(creatives)
     .where(and(eq(creatives.clientId, client.id), isNull(creatives.archivedAt)));
 
-  let written = 0, unchanged = 0, missing = 0, ambiguous = 0;
-
-  for (const s of sheet) {
-    // The size in the exported name is the DECLARED one, which is what the
-    // stored filename carries too — so matching on the filename containing it
-    // is stricter than matching on file_dimensions (retina crops differ there).
-    const hits = s.id
-      ? rows.filter((c) => c.id === s.id)
-      : rows.filter(
-      (c) =>
-        c.mcNumber === s.mc &&
-        (c.mcVariant ?? "a").toLowerCase() === s.letter &&
-        (c.fileName ?? "").includes(s.size) &&
-        parseCreativeFilename(c.fileName ?? "").version === s.version &&
-        // The extension is part of the identity: one slot often holds the same
-        // picture as .jpg AND .png, and they are two rows.
-        (c.fileName ?? "").toLowerCase().endsWith(`.${s.ext}`),
-    );
-    if (hits.length === 0) { missing += 1; console.log(`  – nincs találat: ${s.rel}`); continue; }
-    if (hits.length > 1) { ambiguous += 1; console.log(`  ! több találat (${hits.length}): ${s.rel}`); continue; }
-    const c = hits[0]!;
-    if ((c.imageText ?? "") === s.text && (c.imageDescription ?? "") === s.desc) {
-      unchanged += 1;
-      continue;
-    }
-    if (!dry) {
-      await db
-        .update(creatives)
-        .set({
-          imageText: s.text || null,
-          imageDescription: s.desc || null,
-          // The SQL default fragment, not a JS date: every timestamp in this
-          // schema is a UTC `YYYY-MM-DD HH:MM:SS` string written by the DB, and
-          // a toISOString() here would sort differently ('T' > ' ').
-          imageReadAt: nowUtc,
-          imageReadModel: model,
-          updatedAt: nowUtc,
-        })
-        .where(eq(creatives.id, c.id));
-      await writeAudit({
-        clientId: client.id,
-        userId: null,
-        entityType: "creatives",
-        entityId: c.id,
-        action: "update",
-        before: { imageText: c.imageText, imageDescription: c.imageDescription },
-        after: { imageText: s.text || null, imageDescription: s.desc || null, imageReadModel: model },
-        silent: true,
-      });
-    }
-    written += 1;
-  }
+  const { written, unchanged, missing, ambiguous, conflicts } = await applyImageReadings(client.id, rows, sheet, {
+    model,
+    dry,
+  });
+  for (const rel of missing) console.log(`  – nincs találat: ${rel}`);
+  for (const a of ambiguous) console.log(`  ! több találat (${a.count}): ${a.rel}`);
+  for (const rel of conflicts) console.log(`  ≠ közben módosult, kihagyva (újrafuttatás viszi): ${rel}`);
 
   console.log(
     `${dry ? "[SZÁRAZ] " : ""}írva: ${written}, változatlan: ${unchanged}` +
-      `${missing ? `, nincs találat: ${missing}` : ""}${ambiguous ? `, többértelmű: ${ambiguous}` : ""}`,
+      `${missing.length ? `, nincs találat: ${missing.length}` : ""}` +
+      `${ambiguous.length ? `, többértelmű: ${ambiguous.length}` : ""}` +
+      `${conflicts.length ? `, közben módosult: ${conflicts.length}` : ""}`,
   );
   process.exit(0);
 }

@@ -1,6 +1,6 @@
 // The creative dialog's form in two tabs, like the DCO editor's (Robi,
 // 2026-11-30). Naming: Brand | Product, Type | Released version, Template,
-// MC number | MC variant, Drive link, Comment. Content: Visual keyword, Copy
+// MC number | MC variant, Drive link, Comment. Content: Headline, Visual keyword, Copy
 // keyword and what was read off the picture. The released version is the file
 // name's _nN (REBUILD_SPEC §21), shown read-only: the hand-typed banner_version
 // is empty on every upload since 2026-09.
@@ -23,6 +23,7 @@ function creative(over: Partial<Creative> = {}): Creative {
     bannerVersion: null,
     visualKeyword: null,
     copyKeyword: null,
+    headline: null,
     mcNumber: 332,
     mcVariant: "c",
     fileId: null,
@@ -101,11 +102,12 @@ describe("creative dialog tabs", () => {
     expect(document.querySelector(".creative-detail__image-reading")).toBeNull();
   });
 
-  it("puts the keywords and the reading on Content", () => {
-    open(creative());
+  it("puts the Headline, the keywords and the reading on Content", () => {
+    open(creative({ headline: "Akár 15M Ft kölcsön nagyobb terveidhez is." }));
     click(tab("Content"));
     expect(tab("Content").classList.contains("tab-bar__tab--active")).toBe(true);
-    expect(fieldLabels()).toEqual(["Visual keyword", "Copy keyword"]);
+    expect(fieldLabels()).toEqual(["Headline", "Visual keyword", "Copy keyword"]);
+    expect(field("Headline").value).toBe("Akár 15M Ft kölcsön nagyobb terveidhez is.");
     const reading = document.querySelector(".creative-detail__image-reading")!;
     expect(reading.textContent).toContain("15M Ft nagyobb terveidhez");
     expect(reading.textContent).toContain("Kosárlabdás zsákol egy szabadtéri pályán.");
@@ -127,6 +129,7 @@ describe("creative dialog tabs", () => {
     open(creative());
     click(tab("Content"));
     typeInto(field("Visual keyword"), "kosárlabdás zsákol");
+    typeInto(field("Headline"), "Akár 15M Ft kölcsön");
     click(tab("Naming"));
     typeInto(field("Brand"), "ERSTE HU");
     click(tab("Content"));
@@ -135,7 +138,11 @@ describe("creative dialog tabs", () => {
     await advance(400);
     expect(saves()).toHaveLength(1);
     const sent = body(saves()[0]!);
-    expect(sent).toMatchObject({ visualKeyword: "kosárlabdás zsákol", brand: "ERSTE HU" });
+    expect(sent).toMatchObject({
+      visualKeyword: "kosárlabdás zsákol",
+      headline: "Akár 15M Ft kölcsön",
+      brand: "ERSTE HU",
+    });
     expect(sent).not.toHaveProperty("bannerVersion");
   });
 });

@@ -436,7 +436,9 @@ export async function importCreatives(
     product: findCol(headers, "Product"),
     type: findCol(headers, "Type"),
     visualKeyword: findCol(headers, "Visual_keyword", "VisualKeyword"),
-    copyKeyword: findCol(headers, "Visual_description", "CopyKeyword"),
+    // The key phrase of the copy (Robi, 2026-11-30). The old sheet's
+    // Visual_description is a description of the picture, not one.
+    copyKeyword: findCol(headers, "CopyKeyword"),
     mcNumber: findCol(headers, "MC_Number", "McNumber"),
     mcVariant: findCol(headers, "MC_Variant", "McVariant"),
     bannerVersion: findCol(headers, "Version"),

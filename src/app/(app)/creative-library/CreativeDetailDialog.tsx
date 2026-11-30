@@ -23,6 +23,7 @@ type Creative = {
   bannerVersion: string | null;
   visualKeyword: string | null;
   copyKeyword: string | null;
+  headline: string | null;
   mcNumber: number | null;
   mcVariant: string | null;
   fileId: string | null;
@@ -49,6 +50,7 @@ type Draft = {
   template: string;
   visualKeyword: string;
   copyKeyword: string;
+  headline: string;
   mcNumber: string;
   mcVariant: string;
   comment: string;
@@ -63,6 +65,7 @@ function toDraft(c: Creative): Draft {
     template: c.template ?? "",
     visualKeyword: c.visualKeyword ?? "",
     copyKeyword: c.copyKeyword ?? "",
+    headline: c.headline ?? "",
     mcNumber: c.mcNumber !== null ? String(c.mcNumber) : "",
     mcVariant: c.mcVariant ?? "",
     comment: c.comment ?? "",
@@ -82,6 +85,7 @@ function diffPayload(snapshot: Creative, draft: Draft): Record<string, unknown> 
   if ((snapshot.copyKeyword ?? "") !== draft.copyKeyword) {
     out.copyKeyword = draft.copyKeyword || null;
   }
+  if ((snapshot.headline ?? "") !== draft.headline) out.headline = draft.headline || null;
   const snapMc = snapshot.mcNumber !== null ? String(snapshot.mcNumber) : "";
   if (snapMc !== draft.mcNumber) {
     out.mcNumber = draft.mcNumber ? Number(draft.mcNumber) : null;
@@ -197,6 +201,11 @@ export default function CreativeDetailDialog({
       renderForm={(draft, setDraft) =>
         tab === "content" ? (
           <div className="form-grid grid grid-cols-2 gap-x-3 gap-y-2">
+            <div className="col-span-2">
+              <DraftField label="Headline">
+                <input value={draft.headline} onChange={(e) => setDraft({ ...draft, headline: e.target.value })} className={inputCls} />
+              </DraftField>
+            </div>
             <div className="col-span-2">
               <DraftField label="Visual keyword">
                 <input value={draft.visualKeyword} onChange={(e) => setDraft({ ...draft, visualKeyword: e.target.value })} className={inputCls} />

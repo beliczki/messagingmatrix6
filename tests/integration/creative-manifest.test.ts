@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLog, clients, creatives } from "@/db/schema";
 import { applyCreativeManifest } from "@/lib/creative-manifest";
+import { updateCreative } from "@/lib/entities/creatives";
 import { createTestDb, type TestDb } from "../helpers/test-db";
 
 // The seam of the creative manifest (tasks/todo.md, 2026-11-23, M1): a Codex
@@ -125,6 +126,20 @@ describe("applyCreativeManifest", () => {
       visualKeyword: "szemüveges férfi laptoppal kávézóban",
       imageReadModel: "codex-manifest",
     });
+  });
+
+  // The fill is a write like any other (tasks/todo.md, 2026-11-30, slice 3,
+  // CA): it raises the version, so a dialog still holding the version from
+  // before the fill gets a 409 instead of saving over a row it has not seen.
+  it("raises the version, so a save on the version read before the fill is refused", async () => {
+    const c = await creative();
+
+    await applyCreativeManifest(db, erste.id, manifest([F1]), { dry: false });
+
+    expect((await reload(c.id)).version).toBe(c.version + 1);
+    const stale = await updateCreative(erste.id, c.id, c.version, { visualKeyword: "régi" });
+    expect(stale.ok).toBe(false);
+    expect((await reload(c.id)).visualKeyword).toBe("szemüveges férfi laptoppal kávézóban");
   });
 
   it("leaves a filled visual_keyword and a filled reading alone, and fills the rest", async () => {

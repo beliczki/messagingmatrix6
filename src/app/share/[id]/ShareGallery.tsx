@@ -100,6 +100,8 @@ export type SnapshotCreative = {
   visualKeyword: string | null;
   /** Absent in a share made before the column existed. */
   copyKeyword?: string | null;
+  /** Absent in a share made before the column existed. */
+  headline?: string | null;
   mcNumber: number | null;
   mcVariant: string | null;
   fileId: string | null;

@@ -19,15 +19,18 @@
 //   the picture, not read off it.
 // - Every write is one audit row (before: the empty values), inside one
 //   transaction for the whole run, so a failed run leaves nothing behind.
+// - Every write goes through updateCreative: it raises the version, so a dialog
+//   holding the version from before the fill gets a 409 (tasks/todo.md,
+//   2026-11-30, slice 3).
 //
 // Stage 1 calls this from `scripts/import-creative-manifest.ts`; the upload
 // (stage 2) is meant to call the same function.
 import { z } from "zod";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { db as appDb } from "@/db";
 import { clients, creatives, nowUtc } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
+import { updateCreative, type CreativeInput, type CreativeReadingInput } from "@/lib/entities/creatives";
 
 export const MANIFEST_READ_MODEL = "codex-manifest";
 
@@ -127,7 +130,8 @@ export async function applyCreativeManifest(
   }
 
   // `db` is the app's handle: inside `db.transaction` it routes every query —
-  // these and the audit insert in writeAudit — through the one transaction.
+  // these, updateCreative's and the audit insert in writeAudit — through the
+  // one transaction.
   const run = async (): Promise<ManifestReport> => {
     const files = manifest.groups.flatMap((g) => g.files);
     // Bounded by the manifest, not by the table. FOR UPDATE on a live run: a
@@ -172,7 +176,7 @@ export async function applyCreativeManifest(
 
         const fill: ManifestField[] = [];
         const kept: ContentField[] = [];
-        const set: PgUpdateSetSource<typeof creatives> = {};
+        const set: CreativeInput & CreativeReadingInput = {};
         const before: Record<string, string | null> = {};
         for (const [name, key] of CONTENT_FIELDS) {
           if (isEmpty(c[key])) {
@@ -207,15 +211,14 @@ export async function applyCreativeManifest(
         results.push({ ...where, status: "fill", creativeId: c.id, fill, kept });
         if (opts.dry) continue;
 
-        // The SQL fragment, not a JS date: timestamps here are UTC
-        // `YYYY-MM-DD HH:MM:SS` strings written by the DB ('T' > ' ').
-        const [written] = await db
-          .update(creatives)
-          .set({ ...set, updatedAt: nowUtc })
-          .where(eq(creatives.id, c.id))
-          .returning();
+        // The row is locked (FOR UPDATE above) for the whole run, so its
+        // version cannot have moved since the read: a refusal is a broken
+        // invariant, and throwing rolls the whole run back.
+        const result = await updateCreative(clientId, c.id, c.version, set);
+        if (!result.ok) throw new Error(`a(z) ${c.id} kreatív a beolvasás óta változott`);
+        const written = result.row;
         const after: Record<string, string | null> = {};
-        for (const key of Object.keys(before)) after[key] = written![key as keyof typeof written] as string | null;
+        for (const key of Object.keys(before)) after[key] = written[key as keyof typeof written] as string | null;
         await writeAudit({
           clientId,
           userId: null,

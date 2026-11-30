@@ -2240,13 +2240,24 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
   - Kattintás az erste élő appban (Robi Chrome-ja, csak olvasás): MC332c n4 dialógusa a Naming fülön Robi sorrendjében; a Released version `n4`, szürke. A Content fülön a Visual keyword, a Copy keyword és „A képről olvasva”. Írás nem történt: 0 audit sor.
   - A share legördülőt élesben nem néztem (`view_count`), csak komponens-teszt fedi.
   - Látható az élőben: a Visual keyword ma a főcímet tartja (a 2026-11-30-i q8kq írás), a Copy keyword üres. Ezt a 3–4. szelet rendezi.
-- [ ] **3. Headline mező (D1).** A Headline szekció a szűrőben ide tartozik, mert az oszlopon múlik.
+- [x] **3. Headline mező (D1).** A Headline szekció a szűrőben ide tartozik, mert az oszlopon múlik.
   - `0020` migráció a `0019`-re, main-ből generálva, integrációs teszttel;
   - WRITABLE_FIELDS, API, MCP `creative_update`/`list_creatives`, McpTab próza;
   - a Content fülön szerkeszthető;
   - `headline` kind és free text a share szűrőben;
   - az `import-xlsx.ts:439` megfeleltetés kikerül;
   - a két író (`creative-manifest.ts:222`, `import-image-readings.ts:119`) verziót emel, és a WHERE-ben `client_id` is van (CA). Piros teszt mindkettőre: régi verzióra írás elutasítva; telekom-id sor kihagyva.
+  - **Kész (2026-11-30, commit, push nélkül).**
+    - Séma: `0020_lying_tattoo` (`ALTER TABLE "creatives" ADD COLUMN "headline" text`), main-ből generálva; a migráció útját teszt fedi (`creatives-headline.test.ts`). Visszaút: az oszlop marad, csak a kód megy vissza.
+    - Írás: `headline` a WRITABLE_FIELDS-ben; a PATCH és az MCP `creative_update` írja, verziót emel, régi verzióra 409, telekom nem látja és nem írja. A `creative_update` leírása megnevezi a három szövegmezőt. A McpTab prózája nem sorol kreatív-mezőt, nem kellett változtatni.
+    - Dialógus: a Content fülön első mező a Headline; a dashboard-szalag típusa is megkapta.
+    - A két író az `updateCreative`-en megy (mechanizmus: a kreatív-író a verziózár és a tenant-szűrés mellett írt). Az `updateCreative` ehhez a gépi olvasás mezőit is átveszi (`CreativeReadingInput`), a kérésből továbbra sem írhatók.
+      - Manifest: a `FOR UPDATE` zár alatt a CAS nem bukhat el; ha mégis, dob, és az egész futás visszagörgetődik. Piros volt: a verzió 1 maradt.
+      - Képleltár: a párosítás és az írás `src/lib/image-readings.ts`-be került, hogy tesztelhető legyen. A közben módosult sort kihagyja és listázza (`conflicts`), más kliens sorát akkor sem írja, ha az átadott sorok között van. Mindhárom teszt piros volt.
+      - A manifest telekom-esetét a meglévő teszt („…nor another client's”) már fedte, az eleve zöld volt: az olvasás kliensre szűr.
+      - Maradék közvetlen írók: `drive-resolve.ts:308` (halasztott testvér, kommentsor jelzi), `:195` (csak `driveCheckedAt`, kézzel nem szerkesztett), `scripts/apply-variant-actions.ts` (verziót emel, kliensre szűr, CAS nélkül), `scripts/fix-mc130-broken-filename.ts` (egyszeri).
+    - Share szűrő: `headline` kind, „Headline” szekció a „Keyword & Keyphrase” után, a kreatív free textjében is; régi snapshot `headline` nélkül nem dob.
+    - `import-xlsx`: a „Visual_description” → `copy_keyword` megfeleltetés kikerült; a Copy_keyword nevű oszlop továbbra is tölti.
 - [ ] **Robinak Deploy B előtt** (CA): a `visual_keyword` export-oszlop jelentése változik. A 4. szelet után a `patch-mc-export` a 4. szelet előtti lapokon a `visual_keyword`/`copy_keyword` ellenőrzésén elbukik: azokat újragenerálni kell, nem patchelni.
 - [ ] **Deploy B** (3): `6.143.0`, a migráció a boxon `DEPLOY.md` szerint, Robi szavára.
 - [ ] **4. Adat (752 tő, 3976 kreatív).**

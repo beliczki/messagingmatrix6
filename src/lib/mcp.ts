@@ -2292,7 +2292,7 @@ function registerCreativeWriteTools(server: McpServer, ctx: McpContext): void {
     "creative_update",
     {
       description:
-        "Update a creative-library row by id. Required: id, version (current optimistic-lock version from list_creatives). Optional fields object with any writable column. To record where a creative was delivered from, pass fields.driveFolderUrl with the Google Drive FOLDER link (a file link is rejected; \"\" clears it). Changing the folder drops the resolved drive_file_url — it is re-derived by the Drive link health check, and cannot be written by hand. Returns version_conflict with the current row if version is stale.",
+        "Update a creative-library row by id. Required: id, version (current optimistic-lock version from list_creatives). Optional fields object with any writable column. The three text fields of the creative's content: fields.headline is its main line as it reads on the picture, fields.copyKeyword the key phrase of that copy, fields.visualKeyword what the picture shows. To record where a creative was delivered from, pass fields.driveFolderUrl with the Google Drive FOLDER link (a file link is rejected; \"\" clears it). Changing the folder drops the resolved drive_file_url — it is re-derived by the Drive link health check, and cannot be written by hand. Returns version_conflict with the current row if version is stale.",
       inputSchema: {
         id: z.number().int(),
         version: z.number().int(),

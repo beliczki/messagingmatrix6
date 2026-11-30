@@ -39,6 +39,7 @@ const creative: SnapshotCreative = {
   template: null,
   visualKeyword: "easypay_wizzair",
   copyKeyword: "15M Ft nagyobb terveidhez",
+  headline: "Akár 15M Ft kölcsön nagyobb terveidhez is.",
   mcNumber: 413,
   mcVariant: "a",
   fileId: null,
@@ -103,9 +104,22 @@ describe("shareFilterSources", () => {
     expect(offered).toContainEqual({ kind: "keyword", token: '"15M Ft nagyobb terveidhez"', count: 1 });
   });
 
-  // A share made before copy_keyword existed holds creatives without the key.
-  it("reads a creative from an older snapshot without the copy keyword", () => {
-    const { copyKeyword: _dropped, ...older } = creative;
+  // The creative's main line (Robi, 2026-11-30, D1) is found by the filter and
+  // offered in a section of its own.
+  it("lets the filter find a creative by its headline, and offers it as a headline", () => {
+    expect(shown('"kölcsön nagyobb"')).toEqual(["c-21"]);
+    const offered = filterSuggestions([...sources.values()], "");
+    expect(offered).toContainEqual({
+      kind: "headline",
+      token: '"Akár 15M Ft kölcsön nagyobb terveidhez is."',
+      count: 1,
+    });
+  });
+
+  // A share made before copy_keyword and headline existed holds creatives
+  // without the keys.
+  it("reads a creative from an older snapshot without the copy keyword and the headline", () => {
+    const { copyKeyword: _dropped, headline: _droppedToo, ...older } = creative;
     const old = shareFilterSources([], [older as SnapshotCreative, { ...creative, id: 22, product: "SZK" }], []);
     expect(old.get("c-21")!.fields.free).not.toContain("undefined");
     const offered = filterSuggestions([...old.values()], "");

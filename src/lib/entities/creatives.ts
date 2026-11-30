@@ -14,6 +14,7 @@ const WRITABLE_FIELDS = [
   "type",
   "visualKeyword",
   "copyKeyword",
+  "headline",
   "template",
   "bannerVersion",
   "mcNumber",
@@ -33,6 +34,18 @@ type WritableField = (typeof WRITABLE_FIELDS)[number];
 // are machine-owned — only the resolver writes them.
 export type CreativeInput = Partial<Pick<Creative, WritableField>> & {
   driveFolderId?: string | null;
+};
+
+// What a reading of the picture writes: the creative manifest and the
+// image-reading import. Machine-owned, so never in WRITABLE_FIELDS and never
+// taken from a request; but it goes through updateCreative like every other
+// creative write, for the version lock and the tenant scope (tasks/todo.md,
+// 2026-11-30, slice 3). `imageReadAt` is the DB's own UTC string (nowUtc).
+export type CreativeReadingInput = {
+  imageText?: string | null;
+  imageDescription?: string | null;
+  imageReadAt?: typeof nowUtc;
+  imageReadModel?: string | null;
 };
 
 export function pickWritable(input: unknown): CreativeInput {
@@ -237,7 +250,7 @@ export async function updateCreative(
   clientId: number,
   id: number,
   expectedVersion: number,
-  input: CreativeInput,
+  input: CreativeInput & CreativeReadingInput,
 ): Promise<
   { ok: true; row: Creative } | { ok: false; current: Creative | null }
 > {

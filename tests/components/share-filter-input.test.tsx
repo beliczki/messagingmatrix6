@@ -10,18 +10,24 @@ import type { SuggestionSource } from "@/lib/share-filter-suggestions";
 import { emptySearchFields } from "@/lib/search-query";
 import { click, mount, typeInto } from "./dom";
 
-function item(mc: string, audience: string, keyword: string | null = null): SuggestionSource {
+function item(
+  mc: string,
+  audience: string,
+  keyword: string | null = null,
+  headline: string | null = null,
+): SuggestionSource {
   return {
     fields: {
       ...emptySearchFields(),
       mc: `mc${mc}`,
       audience: audience.toLowerCase(),
-      free: (keyword ?? "").toLowerCase(),
+      free: [keyword, headline].join(" ").toLowerCase(),
     },
     facets: [
       { kind: "mc", value: mc },
       { kind: "audience", value: audience },
       { kind: "keyword", value: keyword },
+      { kind: "headline", value: headline },
     ],
   };
 }
@@ -85,6 +91,17 @@ describe("ShareFilterInput", () => {
       "a:VAL_adaptive2",
       "easypay_wizzair1",
     ]);
+  });
+
+  // A creative's main line (Robi, 2026-11-30, D1) has its own section, after
+  // the visual keywords and the copy's key phrases.
+  it("lists the headlines in their own section, after the keywords", () => {
+    const t = setup({
+      sources: [item("413a", "HK_wlav", "kosárlabdás zsákol", "Akár 15M Ft kölcsön"), item("520b", "VAL_adaptive")],
+    });
+    act(() => t.input.focus());
+    expect(t.groups()).toEqual(["MC", "Audience", "Keyword & Keyphrase", "Headline"]);
+    expect(t.options().at(-1)).toBe('"Akár 15M Ft kölcsön"1');
   });
 
   it("narrows the list to the word being typed, counted as the grid shows it after the pick", () => {

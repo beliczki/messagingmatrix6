@@ -530,6 +530,11 @@ export const creatives = pgTable(
     type: text("type"),
     visualKeyword: text("visual_keyword"),
     copyKeyword: text("copy_keyword"),
+    // The creative's main line as it reads on the picture (Robi, 2026-11-30,
+    // D1). Its own field: the copy keyword is the key phrase of it, and the
+    // reading's second line is not always it (a product name can come first).
+    // NULL where the creative carries no headline.
+    headline: text("headline"),
     template: text("template"),
     bannerVersion: text("banner_version"),
     mcNumber: integer("mc_number"),

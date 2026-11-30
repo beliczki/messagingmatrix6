@@ -300,6 +300,10 @@ export async function linkCreativesFromFolders(
         continue;
       }
       if (opts.apply) {
+        // Deferred (tasks/todo.md, 2026-11-30, slice 3): this writes without
+        // raising the version, so a dialog that read the row before it can still
+        // save its driveFolderId over this one with no 409. The manifest and the
+        // image-reading writers now go through updateCreative; this is its own task.
         await db
           .update(creatives)
           .set({

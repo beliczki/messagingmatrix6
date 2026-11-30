@@ -141,6 +141,13 @@
       "when": 1790026582553,
       "tag": "0019_empty_warbound",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796053940519,
+      "tag": "0020_lying_tattoo",
+      "breakpoints": true
     }
   ]
 }

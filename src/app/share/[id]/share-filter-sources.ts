@@ -57,19 +57,22 @@ export function shareFilterSources(
         audience: "",
         topic: "",
         mc: c.mcNumber !== null ? `mc${c.mcNumber}${c.mcVariant ?? ""}` : "",
-        // join writes an absent copyKeyword (an older share) as nothing.
+        // join writes an absent copyKeyword or headline (an older share) as
+        // nothing.
         free: [
           c.fileName, c.brand, c.product, c.type, c.template,
-          c.visualKeyword, c.copyKeyword, c.comment, c.fileFormat,
+          c.visualKeyword, c.copyKeyword, c.headline, c.comment, c.fileFormat,
           c.fileDimensions, c.driveFolderName,
         ].join(" ").toLowerCase(),
       },
-      // The copy's key phrase sits beside the visual keyword (Robi, 2026-11-30).
+      // The copy's key phrase sits beside the visual keyword; the headline has
+      // a section of its own (Robi, 2026-11-30).
       facets: [
         { kind: "mc", value: c.mcNumber !== null ? `${c.mcNumber}${c.mcVariant ?? ""}` : null },
         { kind: "product", value: c.product },
         { kind: "keyword", value: c.visualKeyword },
         { kind: "keyword", value: c.copyKeyword },
+        { kind: "headline", value: c.headline },
       ],
     });
   }

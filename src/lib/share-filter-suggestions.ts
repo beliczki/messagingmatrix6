@@ -14,7 +14,7 @@
 // that made this the rule, a key every item carries after OR the second.
 import { parseSearchQuery, tokenize, type SearchFields } from "./search-query";
 
-export type SuggestionKind = "mc" | "audience" | "topic" | "product" | "keyword";
+export type SuggestionKind = "mc" | "audience" | "topic" | "product" | "keyword" | "headline";
 
 export type SuggestionSource = {
   /** What the grid's filter reads for this item. */
@@ -38,9 +38,11 @@ export const SUGGESTION_KIND_LABEL: Record<SuggestionKind, string> = {
   product: "Product",
   // Visual keywords and the copy's key phrases (Robi, 2026-11-30).
   keyword: "Keyword & Keyphrase",
+  // The creative's main line, in its own section after them (D1).
+  headline: "Headline",
 };
 
-const KIND_ORDER: SuggestionKind[] = ["mc", "audience", "topic", "product", "keyword"];
+const KIND_ORDER: SuggestionKind[] = ["mc", "audience", "topic", "product", "keyword", "headline"];
 
 // A prefixed value is quoted only when it holds a space; free text also when
 // it would read as something else: a prefix (`t:x` as a keyword) or the OR

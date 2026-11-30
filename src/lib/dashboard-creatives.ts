@@ -48,6 +48,7 @@ export type StripCreative = {
   bannerVersion: string | null;
   visualKeyword: string | null;
   copyKeyword: string | null;
+  headline: string | null;
   mcNumber: number | null;
   mcVariant: string | null;
   fileId: string | null;

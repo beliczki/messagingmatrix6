@@ -26,6 +26,7 @@ function creative(over: Partial<Creative> = {}): Creative {
     bannerVersion: null,
     visualKeyword: null,
     copyKeyword: null,
+    headline: null,
     mcNumber: 130,
     mcVariant: "a",
     fileId: null,

@@ -2445,4 +2445,39 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
     9. Az 1. és 2. szelet (kétirányú) mehet előbb.
   - **Codex: Stop** az adat-szeletre; a UI és a séma iránya rendben. Beépítve fent: egyirányú ajtó és visszaút (oszlop marad), visszaállítási eljárás, kreatívonkénti főcím és `NULL`, a két verziót nem emelő író, az overlay CAS-a és zárja, a teszt-lista, az azonos-token szabály, a szelet-sorrend (Headline szekció a 3.-ban, bump minden deploy előtt).
 - [x] Tervezési review, 2. kör: `~/agent-bus/requests/20261130-1440-mm6-creative-headline-keywords-v2.md`. **Chief Architect: OK with changes**, **Codex: OK with changes**; Stop nincs. Mindkettő szerint az 1. és 2. szelet indulhat (adathoz nem nyúl). A változások fent, a szeletekben.
-- [ ] Mintalista az 1. adagról (101 tő, 7 ⚑, 19 olvasatlan): a forma (D5) eldőlt; a tartalom Robi jóváhagyására vár.
+- [x] Mintalista az 1. adagról (101 tő, 443 kreatív, 7 ⚑, 19 olvasatlan tő külön): **Robi jóváhagyta** („Jóváhagyom így”, 2026-12-01).
+  - A 7 ⚑ az élő DB-ből megnézve (csak olvasás). Az MC289_d n3/n4 és az MC47_a ugyanaz a kép más vágásban: a tő kulcsszava marad.
+  - Az MC33 a–d tövein két kép van: 5 méreten személyes fotó, egy további 1080x1080-on tárgyfotó. A mintában az a/b/d kulcsszava a tárgyé volt, vagyis 6-ból 1 kreatívra igaz. **Döntés (Robi):** itt a visual keyword kreatívonként megy (fotó: apa nevető kisbabával / felnőtt és baba összekulcsolt keze / csecsemő és apa feje egymás mellett / mosolygó csecsemő pólyában; tárgy: cumisüveg / mózeskosár / etetőszék / rácsos kiságy).
+  - A headline betű szerint a képről jön, az elírásaival együtt („lehetőségeidből”, „m😊soly”); a copy keywordben javítva.
+  - A 19 olvasatlan tő nincs az 1. adagban: előbb olvasás.
+
+**2026-12-01 — a 4. szelet első élő futásai: A (`s4-headlines`) és B (`s4-batch1`)**
+- **Touches:** 1249 aktív erste kreatív `headline`, `visual_keyword` és `copy_keyword` mezője, a `creative-fields.ts apply` útján. Share-snapshot és telekom nem.
+- **Door:** egyirányú (élő adat). Visszaút: `restore --run <id> --as <id>-undo` (előbb B, aztán A), végső esetben a tábla-dump.
+- **A — a tegnapi 849 főcím a `headline`-ba** (a CA sorrendje). 846 sor; 3 kimarad, mert a főcím nincs a kreatív saját olvasásában:
+  - 18423 és 17702 (MC146 image-only): a képen nincs szöveg;
+  - 17775 (MC332b n2 1080x1080): a képen „a céljaid” áll, tegnap „az álmaid” ment rá. Ez a terv saját ellenőrző példája.
+- **B — az 1. adag:** 443 kreatívból 422 sor.
+  - 21 kreatív kimarad, mert olvasatlan (se szöveg, se leírás): az MC27_a öt mérete, a 300x250-esek egy része és az MC41 egy 480x480-asa. Az olvasási listára kerülnek.
+  - **32 kreatív szövege eltér a tőétől:**
+    - az MC33 a–d fotóméretein „Kalkulálj velünk!” áll;
+    - az MC289_d n3/n4 fotóméretein „Kamatmentes Munkáshitel az Erstétől! Igényeld most!” áll.
+    - A fájl a saját olvasásukból adja a headline-t, és a mintában ugyanehhez a főcímhez tartozó copy keywordöt. **Ehhez Robi külön igenje kell.**
+- [x] Száraz futás az élő DB-n (~08:20 UTC): A 846/846, B 422/422; 0 ütközés, exit 0. Utána 0 foglaló sor, 0 audit sor, minden `headline` és `copy_keyword` NULL.
+- [x] Review: `~/agent-bus/requests/20261201-0927-mm6-slice4-run1.md`. **CA: OK with changes**, **Codex: OK with changes**; Stop nincs. A változások lent, és a kérés „r1” részében.
+  - Hatókör-pontosítás (Codex): a `version` és az `updated_at` is változik. A share-oldalak nyilvános history-panelje az élő auditot olvassa, ezért ezek az írások ott az 5. szelet előtt is látszanak (mezőnevekként; a `runId`-t és a `restoreOf`-ot a 6.143.1 óta elrejti).
+  - Spec: REBUILD_SPEC §3.5 (`creatives`, fájl 2026-11-27) csak az oszlopokat sorolja (`copy_keyword`; a `visual_keyword` az assets-alakból, „Filter taxonomy”). A `headline` oszlopot és a kulcsszavak jelentését nem írja le; az adatszabályok a 2026-11-30-i tervből jönnek (fent).
+- [x] Folytatási teszt (CA): ha egy futás megszakad, az élő állapotból új azonosítóval (`<id>-r2`) folytatható; a már megírt sorok „unchanged”-ként jönnek, nem ütközésként, és a két restore (újabb előbb) mindent visszaad. `tests/integration/creative-field-run.test.ts`, kódváltozás nélkül zöld (20/20).
+- [x] Bemenetek rögzítve: Drive `MessagingMatrix/mm6-docs/slice4-runs-2026-12-01/`, `SHA256SUMS`-szal (`cat` + `cmp`). Benne a generátor (`build.py`), a két dump, a futásfájlok, a `rebase.py`, a `gate.ts`, a száraz futások kimenete és a telekom-alapállapot (`baseline-pre.json`).
+  - B két változatban: `s4-batch1.own.json` (a 32 a saját olvasásából kap headline-t) és `s4-batch1.kwonly.json` (a 32 csak `visual_keyword`-öt kap). Ha Robi a B élesítéséig nem mond igent a 32-re, a kwonly megy (CA), a másik 390 nem vár.
+  - `rebase.py`: B az A után pontosan a 19 közös soron egy verzióval feljebb jár, másban nem változik. Bármi más eltérés: megállás, Robit kérdezni.
+  - `gate.ts` (csak SELECT): 1 foglaló sor; a futás audit sorai pontosan a fájl id-jai, mindegyik egyszer; minden sor élő mezői = a fájl `set`-je, verzió = listázott + 1; az audit before/after között csak a `set` mezői, a `version` és az `updatedAt` változott; az erste headline-összeg = várt; az aktív erste szám és a telekom (darab, `max(updated_at)`, `s4-` audit sorok) = alapállapot. A teszt-DB-n kipróbálva: írás után PASS, öt elrontott esetben FAIL.
+  - Friss száraz futás az élő DB-n: A 846/846, B own 422/422, B kwonly 422/422; 0 ütközés. Utána 0 foglaló és 0 `s4-` audit sor. Alapállapot: erste 3976 aktív, 0 headline; telekom 3 kreatív.
+- [ ] Robi: a 32 kreatív saját olvasású headline-ja (igen → own, nem → kwonly); majd a „go” az élő futásra.
+- [ ] Mentési pont (CA): `df` előbb; `pg_dump -Fc -t public.creatives -t public.audit_log` egy fájlba a Box B kötetén, új mappában (az infra-map szerinti helyen); méret és SHA256 feljegyezve; `pg_restore --list` olvashatóság-próba. Plusz helyben a 1249 sor JSON-exportja. Teljes táblás visszaállítás külön döntés.
+- [ ] A élesben, a Macről a tunnelen: `caffeinate -i`, a tunnelen `ServerAliveInterval`. Kapu: exit 0, written 846, unchanged 0, ütközés 0 (az exit 0 egymagában ütközést is enged); `gate.ts check s4-headlines s4-headlines.json baseline-pre.json 846` PASS; restore száraz futás (`--client erste --as s4-headlines-undo`): 846, 0 ütközés, 0 hiányzó.
+- [ ] B: `rebase.py` → `*.afterA.json` (19 verzió +1, más nem), száraz futás (422/422, 0 ütközés), élesben. Kapu: exit 0, written 422, ütközés 0; `gate.ts check s4-batch1 <afterA fájl> baseline-pre.json 1235` (own) vagy `1203` (kwonly) PASS; restore száraz futás tiszta.
+  - **Megszakadás esetén:** az író álljon le, mielőtt bármi restore indul. Az auditból kiolvasni, mely sorok mentek át; vakon újraindítani tilos. Folytatás új azonosítóval (`<id>-r2`), az élő állapotból felépített fájllal: a megírt sorok „unchanged”. Visszaút mindkét azonosítóra, az újabb előbb.
+  - **A két futás között ne készüljön MC-export.** B után is 830 erste sor `visual_keyword`-jében a tegnapi főcím áll (849 − a B-ben átírt 19), vagyis az oszlop vegyes, amíg a többi adag le nem fut. Ha mégis kell export, Robinak szólni.
+- [ ] Rögzítés: todo, az infra-map Box B sora (futás-azonosítók, darabszámok, a mentés helye). Robi egy MC33 és egy MC289_d kreatívot megnéz a dialógusban.
+- A 21 olvasatlan kreatív teljesen kimarad (kulcsszó sem; CA és Codex egyetért); a 19 olvasatlan tővel együtt az olvasási listán.

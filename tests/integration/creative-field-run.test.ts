@@ -270,6 +270,43 @@ describe("applyCreativeFields", () => {
     for (const r of [rows[50]!, rows[60]!]) expect((await reload(r.id)).headline).toBe("kézzel írt");
   });
 
+  it("resumes a run that broke off under a new id: the written rows come out unchanged, not as conflicts, and both restores give the rows back (CA, 2026-12-01)", async () => {
+    const rows = await seed(erste.id, 10);
+    // The run breaks off at row 5, as a dropped connection would: rows 0–4 are
+    // committed, row 5 rolled back, rows 6–9 not reached.
+    failAuditOf(rows[5]!.id);
+    await expect(applyCreativeFields(erste.id, rows.map(change), { runId: RUN, dry: false })).rejects.toThrow("audit down");
+    vi.mocked(writeAudit).mockImplementation(realWriteAudit);
+    const done = rows.slice(0, 5).map((r) => r.id);
+    const rest = rows.slice(5).map((r) => r.id);
+
+    // The resume is listed again from the live rows, under an id of its own.
+    const listed = await Promise.all(rows.map((r) => reload(r.id)));
+    const dry = await applyCreativeFields(erste.id, listed.map(change), { runId: `${RUN}-r2`, dry: true });
+    expect(dry).toEqual({ written: rest, unchanged: done, conflicts: [], stopped: null });
+
+    const resumed = await applyCreativeFields(erste.id, listed.map(change), { runId: `${RUN}-r2`, dry: false });
+    expect(resumed).toEqual({ written: rest, unchanged: done, conflicts: [], stopped: null });
+    for (const r of rows) expect((await reload(r.id)).headline).toBe(HEADLINE);
+
+    // Newest run first; each restore puts back only the rows its own run wrote.
+    expect(await restoreCreativeFieldRun(erste.id, `${RUN}-r2`, { restoreRunId: `${RUN}-r2-undo`, dry: false })).toEqual({
+      restored: rest,
+      already: [],
+      conflicts: [],
+      missing: [],
+    });
+    expect(await restoreCreativeFieldRun(erste.id, RUN, { restoreRunId: RESTORE, dry: false })).toEqual({
+      restored: done,
+      already: [],
+      conflicts: [],
+      missing: [],
+    });
+    for (const r of rows) {
+      expect(await reload(r.id)).toMatchObject({ headline: null, visualKeyword: "BeErste3Q2_personas", copyKeyword: null });
+    }
+  });
+
   it("refuses a run id that another run claims at the same time, and writes nothing", async () => {
     const [c] = await seed(erste.id);
     const other = await holdClaim(erste.id, "creatives", RUN);

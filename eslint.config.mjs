@@ -5,7 +5,8 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 // react-hooks/rules-of-hooks, kept at "error" below. See
 // docs/BUGHUNT_2026-08-25_matrix-filter-crash.md (Finding 3).
 const eslintConfig = [
-  { ignores: [".next/**", ".next-*/**", "node_modules/**", "storage/**", "drizzle/**"] },
+  // .claude/worktrees: other sessions' checkouts (and their build output) inside this repo.
+  { ignores: [".next/**", ".next-*/**", "node_modules/**", "storage/**", "drizzle/**", ".claude/worktrees/**"] },
   ...nextCoreWebVitals,
   {
     rules: {

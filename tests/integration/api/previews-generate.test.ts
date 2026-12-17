@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, messages, messagePreviews, users } from "@/db/schema";
 import { signSession, hashPassword } from "@/lib/auth";
@@ -49,16 +49,14 @@ function authedReq(
   url = "http://localhost/api",
   body?: unknown,
 ): NextRequest {
-  return {
-    url,
-    nextUrl: new URL(url),
+  return new NextRequest(url, {
+    method: body === undefined ? "GET" : "POST",
     headers: new Headers({
       authorization: `Bearer ${token}`,
       "content-type": "application/json",
     }),
-    cookies: { get: () => undefined },
-    json: async () => body,
-  } as unknown as NextRequest;
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 }
 
 async function bodyOf(res: Response) {
@@ -123,12 +121,7 @@ describe("GET /api/previews/[id] (session)", () => {
   function anonReq(id: number | string) {
     const url = `http://localhost/api/previews/${id}`;
     return [
-      {
-        url,
-        nextUrl: new URL(url),
-        headers: new Headers(),
-        cookies: { get: () => undefined },
-      } as unknown as NextRequest,
+      new NextRequest(url),
       { params: Promise.resolve({ id: String(id) }) },
     ] as const;
   }
@@ -212,12 +205,10 @@ describe("GET /api/previews/[id] (session)", () => {
 describe("POST /api/previews/generate", () => {
   it("401 without a session", async () => {
     const res = await generatePOST(
-      {
-        url: "http://localhost/api/previews/generate",
-        headers: new Headers(),
-        cookies: { get: () => undefined },
-        json: async () => ({ message_ids: [1] }),
-      } as unknown as NextRequest,
+      new NextRequest("http://localhost/api/previews/generate", {
+        method: "POST",
+        body: JSON.stringify({ message_ids: [1] }),
+      }),
       { params: Promise.resolve({}) },
     );
     expect(res.status).toBe(401);

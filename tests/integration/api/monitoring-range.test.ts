@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, monitoring, users } from "@/db/schema";
 import { signSession, hashPassword } from "@/lib/auth";
@@ -47,12 +47,9 @@ afterEach(async () => {
 async function get(query = "") {
   const [u] = await db.select().from(users).limit(1);
   const token = await signSession(u);
-  const req = {
-    url: `http://localhost/api/monitoring${query}`,
-    nextUrl: new URL(`http://localhost/api/monitoring${query}`),
+  const req = new NextRequest(`http://localhost/api/monitoring${query}`, {
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-  } as unknown as NextRequest;
+  });
   const res = await monitoringGET(req, { params: Promise.resolve({}) });
   expect(res.status).toBe(200);
   return JSON.parse(await res.text());

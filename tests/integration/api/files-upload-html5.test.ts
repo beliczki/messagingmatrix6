@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, uploadedFiles, users } from "@/db/schema";
 import { hashPassword, signSession } from "@/lib/auth";
@@ -14,17 +14,17 @@ import { createTestDb, withActiveClientKey, type TestDb } from "../../helpers/te
 let h: TestDb;
 let storageRoot: string;
 
-// readSession reads headers + cookies; the upload handler reads formData().
+// A real request: the route wrapper counts the body stream before the upload
+// handler reads formData() (src/lib/body-limit.ts).
 function uploadReq(token: string, file: File, category = "creative"): NextRequest {
   const fd = new FormData();
   fd.append("file", file);
   fd.append("category", category);
-  return {
-    url: "http://localhost/api/files/upload",
+  return new NextRequest("http://localhost/api/files/upload", {
+    method: "POST",
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-    formData: async () => fd,
-  } as unknown as NextRequest;
+    body: fd,
+  });
 }
 
 async function token() {

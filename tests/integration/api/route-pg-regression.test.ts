@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { and, eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
   auditLog,
@@ -43,15 +43,15 @@ function authedReq(
   url = "http://localhost/api",
   body?: unknown,
 ): NextRequest {
-  return {
-    url,
+  // GET without a body; the one call with a body is the keywords PATCH.
+  return new NextRequest(url, {
+    method: body === undefined ? "GET" : "PATCH",
     headers: new Headers({
       authorization: `Bearer ${token}`,
       "content-type": "application/json",
     }),
-    cookies: { get: () => undefined },
-    json: async () => body,
-  } as unknown as NextRequest;
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 }
 
 async function bodyOf(res: Response) {

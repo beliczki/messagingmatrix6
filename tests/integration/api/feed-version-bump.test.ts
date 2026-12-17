@@ -8,7 +8,7 @@
 // bump, so a bumped live card APPENDS instead of forcing a new feed version.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
   audiences,
@@ -96,12 +96,11 @@ type ExportBody = {
 async function exportFeed(opts: { dryRun: boolean; defaultMessageId: number | null; messageIds: number[] }) {
   const [u] = await db.select().from(users).limit(1);
   const res = await POST(
-    {
-      url: "http://localhost/api/feed-exports",
+    new NextRequest("http://localhost/api/feed-exports", {
+      method: "POST",
       headers: new Headers({ authorization: `Bearer ${await signSession(u)}` }),
-      cookies: { get: () => undefined },
-      json: async () => ({ product: "SZK", ...opts }),
-    } as unknown as NextRequest,
+      body: JSON.stringify({ product: "SZK", ...opts }),
+    }),
     { params: Promise.resolve({}) },
   );
   expect(res.status).toBe(200);

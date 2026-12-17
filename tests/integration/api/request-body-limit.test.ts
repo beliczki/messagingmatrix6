@@ -114,7 +114,9 @@ describe.each([
     );
     const res = await renderPublic(req);
     expect(res.status).toBe(413);
-    expect(pulled()).toBeLessThanOrEqual(JSON_LIMIT + CHUNK);
+    // A declared Content-Length over the limit is refused before the first read.
+    if (contentLength) expect(pulled()).toBe(0);
+    else expect(pulled()).toBeLessThanOrEqual(JSON_LIMIT + CHUNK);
   });
 
   it("auth/login answers 413 over the limit", async () => {
@@ -126,7 +128,8 @@ describe.each([
     );
     const res = await login(req);
     expect(res.status).toBe(413);
-    expect(pulled()).toBeLessThanOrEqual(JSON_LIMIT + CHUNK);
+    if (contentLength) expect(pulled()).toBe(0);
+    else expect(pulled()).toBeLessThanOrEqual(JSON_LIMIT + CHUNK);
   });
 
   it("share comments answer 413 and write no comment", async () => {
@@ -199,7 +202,11 @@ describe.each([
     );
     const res = await postDraft(req, params({}));
     expect(res.status).toBe(201);
-    expect(await db.select().from(messages)).toHaveLength(1);
+    // The handler saw the parsed body, not an unreadable one: the route turns an
+    // unreadable body into {} and would still create a draft, without the name.
+    const rows = await db.select().from(messages);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.name).toBe("fits");
   });
 
   it("the limit counts bytes, not characters", async () => {

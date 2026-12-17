@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import JSZip from "jszip";
 import { eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, shareGalleries, users } from "@/db/schema";
 import { hashPassword, signSession } from "@/lib/auth";
@@ -24,11 +24,9 @@ let pngId: string;
 const anon = { url: "http://localhost/x" } as unknown as NextRequest;
 
 function authedReq(token: string, url: string): NextRequest {
-  return {
-    url,
+  return new NextRequest(url, {
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-  } as unknown as NextRequest;
+  });
 }
 
 async function sessionToken() {

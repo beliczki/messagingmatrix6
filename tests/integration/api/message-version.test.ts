@@ -3,7 +3,7 @@
 // (Global). Terms: the VERSION is version_no; `version` is the save counter.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { and, eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
   audiences,
@@ -126,16 +126,16 @@ function req(opts: {
   ifMatch?: number;
   body?: unknown;
   url?: string;
+  method?: string;
 }): NextRequest {
   const headers = new Headers({ "content-type": "application/json" });
   if (opts.token) headers.set("authorization", `Bearer ${opts.token}`);
   if (opts.ifMatch !== undefined) headers.set("if-match", String(opts.ifMatch));
-  return {
-    url: opts.url ?? "http://localhost/api/messages/x/version",
+  return new NextRequest(opts.url ?? "http://localhost/api/messages/x/version", {
+    method: opts.method ?? "POST",
     headers,
-    cookies: { get: () => undefined },
-    json: async () => opts.body ?? null,
-  } as unknown as NextRequest;
+    body: JSON.stringify(opts.body ?? null),
+  });
 }
 
 async function tokenFor(userId: string) {
@@ -348,6 +348,7 @@ describe("the PATCH path cannot touch the version", () => {
         ifMatch: bumped.version,
         body: { ...primary, headline: "restored" },
         url: `http://localhost/api/messages/${primary.id}`,
+        method: "PATCH",
       }),
       { params: Promise.resolve({ id: String(primary.id) }) },
     );

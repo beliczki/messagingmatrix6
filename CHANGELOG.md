@@ -5,6 +5,19 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.144.0] — 2026-12-17
+
+### Added
+- Every request body has a size limit in the app, checked before the route runs: 1 MiB for JSON,
+  5 MiB for a template write, 60 MiB for the four uploads (`files/upload`, `import/xlsx`,
+  `adform-snapshots`, `monitoring/import`). Over the limit the answer is 413
+  (`{ "error": "payload_too_large", "maxBytes" }`) and nothing is written; each 413 logs one
+  `[body-limit]` line. `/mcp` keeps its 4 MiB limit, now set explicitly.
+- MCP tools refuse over-long arrays before reading their items, and `tools/list` advertises the
+  limits as `maxItems`: `sizes` 50, `variants` 26, every batch 500 (`mc_labels` stays 20). A tool
+  call may hold at most 50 000 array items and object keys in all. The REST bulk copy, move and
+  delete routes take at most 500 items per list.
+
 ## [6.143.1] — 2026-11-30
 
 ### Added

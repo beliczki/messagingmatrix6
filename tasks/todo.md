@@ -2588,7 +2588,7 @@ Robi döntései (2026-12-15, a hub öt pontjára):
   - Robi dönt: nyissuk-e újra az S2–S4-et, külön sessionben.
 - Push nincs: a main ezzel a committal együtt 3 committal jár az origin előtt. Bump nincs, mert egyik változás sem érinti a futó appot.
 
-## 2026-12-17 — handstand-flow a különleges előnézetek mellé (TERV, Robi döntésére vár; Robi: „van már valami demo url-unk ahol külön építtett különlegesebb megjelenésket tudunk megmutatni, az mell étedd be ezt is handstand-flow néven …/Elonezet/MC422a_Flow_scroll_demo.html”)
+## 2026-12-17 — handstand-flow a különleges előnézetek mellé (ÉLŐ 2026-12-17 10:08 UTC óta; Robi: „Mehet így”; Robi: „van már valami demo url-unk ahol külön építtett különlegesebb megjelenésket tudunk megmutatni, az mell étedd be ezt is handstand-flow néven …/Elonezet/MC422a_Flow_scroll_demo.html”)
 
 **A demó-hely (megfigyelve 2026-12-17, read-only ssh és curl):**
 - Box B nginx, `erste.messagingmatrix.ai` vhost: `location /artifacts/ { alias /var/www/erste-artifacts/; autoindex off; X-Robots-Tag noindex }`. A vhost megjegyzése: „Static, hand-made reports — erste only, not in the repo”. Egyik repóban sincs; a mm6 `deploy/nginx/` csak a maintenance- és proxy-snippeteket tartja.
@@ -2611,6 +2611,11 @@ Robi döntései (2026-12-15, a hub öt pontjára):
   - a `/specialpreviews/` továbbra is 403-at ad, a progressbar-előnézet 200-at;
   - böngészőben lefut a scroll-demó, a három kreatív váltható, konzolhiba és külső kérés nincs.
   - Ismeretlen: a 6,8 MB-os oldal betöltési ideje mobilon.
-- [ ] **S1** (Robi go-ja után) `scp` ideiglenes névre, sha256-egyeztetés, `root:root 0644`, `mv` a helyére.
-- [ ] **S2** Ellenőrzés a fentiek szerint, a link Robinak.
+- [x] **S1** Robi go-ja („Mehet így”, 2026-12-17) után: `scp` a `/root/handstand-flow.upload.html`-be, a sha256 egyezett, `install -d … 0755`, majd `root:root 0644` és `mv` → `/var/www/erste-artifacts/specialpreviews/handstand-flow/index.html` (10:08 UTC). Nem volt nginx-változás, reload vagy deploy.
+- [x] **S2** Ellenőrzés:
+  - curl: a `/handstand-flow/` 200, `text/html`, `noindex`, 6 808 981 B; a letöltött fájl sha256-a megegyezik a helyivel. A perjel nélküli cím 301-gyel a perjelesre visz, gzippel 5,19 MB megy át.
+  - A `/specialpreviews/` továbbra is 403, a progressbar `.html` és mappája 200.
+  - Chrome-ban: a görgetés lépteti a kockát (01 → 23), az MC423a-ra váltva a 23. kocka marad és a kép kicserélődik. Újratöltés után a konzol üres; egyetlen HTTP-kérés van (maga az oldal), a többi 91 `data:` URI.
+  - A jóslat bevált. A mobilos betöltési időt nem mértem.
+  - Link: https://erste.messagingmatrix.ai/artifacts/specialpreviews/handstand-flow/
 - [ ] **S3** (Robi dönt) egy sor az infra-mapbe a Box B alá: `/artifacts/` → `/var/www/erste-artifacts/`, nincs repóban.

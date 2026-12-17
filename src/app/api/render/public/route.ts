@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { messages, shareGalleries } from "@/db/schema";
 import { renderTemplate } from "@/lib/render";
 import { listTextFormatting } from "@/lib/entities/text-formatting";
+import { BODY_LIMITS, limitBody } from "@/lib/body-limit";
 
 // Public render variant for the share gallery viewer. The viewer is
 // unauthenticated, so we cannot use the session-scoped /api/render endpoint.
@@ -30,7 +31,10 @@ function bad(error: string, status = 400) {
 }
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => null)) as Body | null;
+  // Public: the body is bounded before anything reads it (src/lib/body-limit.ts).
+  const limited = await limitBody(req, BODY_LIMITS.json.maxBytes);
+  if (!limited.ok) return limited.response;
+  const body = (await limited.req.json().catch(() => null)) as Body | null;
   const shareId = typeof body?.shareId === "string" ? body.shareId : null;
   const messageId = Number(body?.messageId);
   const size = typeof body?.size === "string" ? body.size : null;

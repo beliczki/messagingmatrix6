@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticate, signSession } from "@/lib/auth";
 import { setSessionCookie } from "@/lib/session";
+import { BODY_LIMITS, limitBody } from "@/lib/body-limit";
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
+  // Public: the body is bounded before anything reads it (src/lib/body-limit.ts).
+  const limited = await limitBody(req, BODY_LIMITS.json.maxBytes);
+  if (!limited.ok) return limited.response;
+  const body = await limited.req.json().catch(() => null);
   const email = typeof body?.email === "string" ? body.email : null;
   const password = typeof body?.password === "string" ? body.password : null;
   if (!email || !password) {

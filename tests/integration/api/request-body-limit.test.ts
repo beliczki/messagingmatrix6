@@ -176,14 +176,18 @@ describe.each([
     expect((await getAudience(erste.id, a.id))?.archivedAt).not.toBeNull();
   });
 
-  it("an unauthenticated request gets 401 without its body being read", async () => {
+  it("an unauthenticated request is refused without its body being read", async () => {
+    // The reviewed order (plan v3): the declared length, a header, comes before
+    // auth (readSession), and auth before the bounded read. So a declared
+    // length over the limit gets 413 before auth runs; without one, auth
+    // answers 401. Neither reads a byte of the body.
     const { req, pulled } = bodyRequest(
       "http://localhost/api/drafts",
       jsonOfSize(JSON_LIMIT + 1),
       { contentLength },
     );
     const res = await postDraft(req, params({}));
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(contentLength ? 413 : 401);
     expect(pulled()).toBe(0);
   });
 

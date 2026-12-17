@@ -116,4 +116,4 @@ export const POST = withSession(async ({ req, claims }) => {
   });
 
   return NextResponse.json({ file: row, package: pkg }, { status: 201 });
-});
+}, { body: "upload" });

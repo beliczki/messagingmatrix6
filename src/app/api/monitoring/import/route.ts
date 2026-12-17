@@ -171,4 +171,4 @@ export const POST = withSession(async ({ req, claims }) => {
     periodTo: parsed.periodTo,
     platforms,
   });
-});
+}, { body: "upload" });

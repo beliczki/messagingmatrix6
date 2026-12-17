@@ -2588,7 +2588,7 @@ Robi döntései (2026-12-15, a hub öt pontjára):
   - Robi dönt: nyissuk-e újra az S2–S4-et, külön sessionben.
 - Push nincs: a main ezzel a committal együtt 3 committal jár az origin előtt. Bump nincs, mert egyik változás sem érinti a futó appot.
 
-## 2026-12-17 — handstand-flow a különleges előnézetek mellé (ÉLŐ 2026-12-17 10:08 UTC óta; Robi: „Mehet így”; Robi: „van már valami demo url-unk ahol külön építtett különlegesebb megjelenésket tudunk megmutatni, az mell étedd be ezt is handstand-flow néven …/Elonezet/MC422a_Flow_scroll_demo.html”)
+## 2026-12-17 — handstand-flow a különleges előnézetek mellé (KÉSZ; ÉLŐ 2026-12-17 10:08 UTC óta; Robi: „Mehet így”; Robi: „van már valami demo url-unk ahol külön építtett különlegesebb megjelenésket tudunk megmutatni, az mell étedd be ezt is handstand-flow néven …/Elonezet/MC422a_Flow_scroll_demo.html”)
 
 **A demó-hely (megfigyelve 2026-12-17, read-only ssh és curl):**
 - Box B nginx, `erste.messagingmatrix.ai` vhost: `location /artifacts/ { alias /var/www/erste-artifacts/; autoindex off; X-Robots-Tag noindex }`. A vhost megjegyzése: „Static, hand-made reports — erste only, not in the repo”. Egyik repóban sincs; a mm6 `deploy/nginx/` csak a maintenance- és proxy-snippeteket tartja.
@@ -2618,7 +2618,7 @@ Robi döntései (2026-12-15, a hub öt pontjára):
   - Chrome-ban: a görgetés lépteti a kockát (01 → 23), az MC423a-ra váltva a 23. kocka marad és a kép kicserélődik. Újratöltés után a konzol üres; egyetlen HTTP-kérés van (maga az oldal), a többi 91 `data:` URI.
   - A jóslat bevált. A mobilos betöltési időt nem mértem.
   - Link: https://erste.messagingmatrix.ai/artifacts/specialpreviews/handstand-flow/
-- [ ] **S3** (Robi dönt) egy sor az infra-mapbe a Box B alá: `/artifacts/` → `/var/www/erste-artifacts/`, nincs repóban.
+- [x] **S3** Robi: „Igen, írd be”. Az infra-map Box B részébe, az erste sor alá bekerült egy blokk: `/artifacts/` → `/var/www/erste-artifacts/`, nyilvános a linkkel, kézzel feltöltve, a `specialpreviews/` tartalma és a rollback helye.
 - [x] **S4** Frissítés ZIP-letöltővel (Robi: „frissült a demo html mert zip letöltő is került oda”), 10:25 UTC.
   - Az új fájl sha256-a `25f593dc…ab282199`, mérete 6 864 924 B. Két gombbal bővült: „MC422a Flow ZIP” (a kiválasztott kreatív 30 JPG-je) és „Összes MC ZIP”. A ZIP-eket a böngésző rakja össze ugyanabból a 90 beágyazott JPG-ből, amely a régi fájlban is benne volt; ezt sorrendre és bájtra egyezőnek mértem. Új kép, külső hivatkozás vagy CSP-változás nincs, a látható szöveg csak a két gombbal bővült.
   - A régi változat a boxon a webrooton kívül maradt meg: `/root/handstand-flow-rollback/index.v1-7bc4c40b.html` (0700-s mappa). Visszaállítás: `cp -p` vissza az `index.html` helyére.

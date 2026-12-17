@@ -8,10 +8,11 @@ import {
 } from "@/lib/entities/messages";
 import { denyDemo, withSession } from "@/lib/scoped";
 import { writeAudit } from "@/lib/audit";
+import { ARRAY_LIMITS } from "@/lib/body-limit";
 
 const Body = z.object({
-  source_mc_labels: z.array(z.string()).min(1),
-  target_audience_keys: z.array(z.string()).min(1),
+  source_mc_labels: z.array(z.string()).min(1).max(ARRAY_LIMITS.batch),
+  target_audience_keys: z.array(z.string()).min(1).max(ARRAY_LIMITS.batch),
   field_overrides: z.record(z.string(), z.unknown()).optional(),
 });
 

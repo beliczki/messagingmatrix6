@@ -117,6 +117,7 @@ import {
   MC_PREVIEWS_WIDGET_HTML,
 } from "@/lib/mcp-widget";
 import { writeAudit } from "@/lib/audit";
+import { ARRAY_LIMITS, MCP_MAX_TOOL_INPUT_ELEMENTS } from "@/lib/body-limit";
 import {
   HTML5_PACKAGE_MIME,
   Html5PackageError,
@@ -866,7 +867,7 @@ function registerReadTools(server: McpServer, ctx: McpContext): void {
         mc_number: z.number().int().optional(),
         variant: z.string().optional(),
         audience_key: z.string().optional(),
-        sizes: z.array(z.string()).optional(),
+        sizes: z.array(z.string()).max(ARRAY_LIMITS.sizes).optional(),
         include_archived: z.boolean().optional(),
       },
     },
@@ -2479,7 +2480,7 @@ function registerProdlistWriteTools(server: McpServer, ctx: McpContext): void {
             mc_number: z.number().int().optional(),
             mc_variant: z.string().optional(),
           }),
-        ),
+        ).max(ARRAY_LIMITS.batch),
       },
     },
     async ({ rows }) => {
@@ -2523,7 +2524,7 @@ function registerBatchTools(server: McpServer, ctx: McpContext): void {
       inputSchema: {
         audiences: z.array(
           z.object({ name: z.string(), fields: fieldsArg }),
-        ),
+        ).max(ARRAY_LIMITS.batch),
       },
     },
     async ({ audiences: items }) => {
@@ -2564,7 +2565,7 @@ function registerBatchTools(server: McpServer, ctx: McpContext): void {
       description:
         "Create many topics atomically. Required: topics (array of { name, fields? }). All-or-nothing — rolls back on any failure.",
       inputSchema: {
-        topics: z.array(z.object({ name: z.string(), fields: fieldsArg })),
+        topics: z.array(z.object({ name: z.string(), fields: fieldsArg })).max(ARRAY_LIMITS.batch),
       },
     },
     async ({ topics: items }) => {
@@ -2618,7 +2619,7 @@ function registerBatchTools(server: McpServer, ctx: McpContext): void {
               .optional(),
             fields: fieldsArg,
           }),
-        ),
+        ).max(ARRAY_LIMITS.batch),
       },
     },
     async ({ messages: items }) => {
@@ -2670,7 +2671,7 @@ function registerBatchTools(server: McpServer, ctx: McpContext): void {
             version: z.number().int(),
             fields: fieldsArg,
           }),
-        ),
+        ).max(ARRAY_LIMITS.batch),
       },
     },
     async ({ updates }) => {
@@ -2741,8 +2742,8 @@ function registerBatchTools(server: McpServer, ctx: McpContext): void {
       description:
         "Copy each source message into each target audience (under the source's topic). Required: source_mc_labels (PMMIDs), target_audience_keys. Optional field_overrides merged on top of cloned fields. All-or-nothing — any unknown source rolls back the whole batch. New PMMIDs are generated against the target audience.",
       inputSchema: {
-        source_mc_labels: z.array(z.string()),
-        target_audience_keys: z.array(z.string()),
+        source_mc_labels: z.array(z.string()).max(ARRAY_LIMITS.batch),
+        target_audience_keys: z.array(z.string()).max(ARRAY_LIMITS.batch),
         field_overrides: fieldsArg,
       },
     },
@@ -2782,7 +2783,7 @@ function registerBatchTools(server: McpServer, ctx: McpContext): void {
       inputSchema: {
         moves: z.array(
           z.object({ mc_label: z.string(), version: z.number().int() }),
-        ),
+        ).max(ARRAY_LIMITS.batch),
         target_audience_key: z.string(),
       },
     },
@@ -2881,9 +2882,9 @@ function registerPreviewWidget(server: McpServer, ctx: McpContext): void {
         mc_label: z.string().optional(),
         mc_number: z.number().int().optional(),
         variant: z.string().optional(),
-        variants: z.array(z.string()).optional(),
+        variants: z.array(z.string()).max(ARRAY_LIMITS.variants).optional(),
         audience_key: z.string().optional(),
-        sizes: z.array(z.string()).optional(),
+        sizes: z.array(z.string()).max(ARRAY_LIMITS.sizes).optional(),
       },
       outputSchema: {
         name: z.string(),
@@ -3167,7 +3168,7 @@ function registerDraftReadTools(server: McpServer, ctx: McpContext): void {
         'Render a draft\'s generated PNGs as an inline image GALLERY (OpenAI Apps SDK widget) in ChatGPT / MCP Inspector — same visual card as show_mc_previews, fed from a draft. Required: draft_id. Optional: sizes to narrow (default: every size rendered so far). Returns structuredContent { name, previews:[{label,size,url}] } with absolute, SIGNED public preview URLs (no auth header needed); non-widget clients still get that data + a text summary.',
       inputSchema: {
         draft_id: z.number().int(),
-        sizes: z.array(z.string()).optional(),
+        sizes: z.array(z.string()).max(ARRAY_LIMITS.sizes).optional(),
       },
       outputSchema: {
         name: z.string(),
@@ -3232,7 +3233,7 @@ function registerDraftWriteTools(server: McpServer, ctx: McpContext): void {
         "Take work on: stage a draft creative and render it to PNG previews. The draft is OUTSIDE the matrix (no audience, no cell) but it CLAIMS ITS MC NUMBER immediately, and nothing else can take that number while the work is in progress — that is the point of starting here rather than in the matrix. Required: template (an html template from list_templates). Optional sizes narrows the initial render (default: every size the template defines); they must be sizes that template has. Content fields: headline, copy1, copy2, disclaimer, cta, flash (the sticker TEXT), per-field *_style CSS, custom_css, and template_variant_classes (space-separated layout/color/frame tokens from the template's tag options, e.g. 'fullSurfaceImage teal topSticker' — list_templates shows the valid vocabulary). Images are referenced by STORED FILENAME (upload generated images first via asset_upload) and each slot is named by the TEMPLATE, because the slots are roles rather than positions: background_image_1 is the full-bleed background, background_image_2 the cut-out object, background_image_3 the card image, brand_image_1 the logo (template default when omitted) and sticker_image_1 the sticker. Pass only the ones you mean; list_templates shows what a template declares. Optional brief_link records the Google Slides deck (and slide) this came in on — the Drive file id is what gets stored, so three spellings of one link are one deck, and working_topic records a suggested topic NAME that promotion later resolves to a real topic. All inputs are validated up front — a validation error lists every problem at once and creates nothing. Rendering is ASYNC: this returns immediately with draft_id and the claimed mc_label; poll draft_status for progress. The call is NOT idempotent — before retrying a timeout, check list_drafts to avoid claiming a second number. One write against the rate limit. Then: show_draft_previews to display, draft_promote to give it a cell, draft_archive to shelve it.",
       inputSchema: {
         template: z.string(),
-        sizes: z.array(z.string()).optional(),
+        sizes: z.array(z.string()).max(ARRAY_LIMITS.sizes).optional(),
         name: z.string().optional(),
         working_topic: z.string().optional(),
         brief_link: z.string().optional(),
@@ -3339,7 +3340,7 @@ function registerDraftWriteTools(server: McpServer, ctx: McpContext): void {
       inputSchema: {
         draft_id: z.number().int(),
         render: z.boolean().optional(),
-        sizes: z.array(z.string()).optional(),
+        sizes: z.array(z.string()).max(ARRAY_LIMITS.sizes).optional(),
         version: z.number().int().optional(),
         name: z.string().optional(),
         template_variant_classes: z.string().optional(),
@@ -3566,7 +3567,10 @@ function registerDraftPromoteTool(server: McpServer, ctx: McpContext): void {
 export function buildMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer(
     { name: "messagingmatrix", version: "6.0.0-pre" },
-    { capabilities: { tools: {}, resources: {} } },
+    {
+      capabilities: { tools: {}, resources: {} },
+      maxToolInputElements: MCP_MAX_TOOL_INPUT_ELEMENTS,
+    },
   );
   registerReadTools(server, ctx);
   registerMetaTools(server, ctx);

@@ -34,11 +34,30 @@ export const BODY_LIMITS = {
 export type BodyLimitName = keyof typeof BODY_LIMITS;
 
 /**
+ * Array limits in the input schemas (S3; Robi 2026-11-23). On zod 4.6.7 a
+ * `.max(n)` refuses an over-long array before any element is validated, and
+ * MCP's tools/list advertises it as `maxItems`.
+ * - sizes: one entry per banner size (the templates have 3–4).
+ * - variants: one letter a–z (the mc_create contract).
+ * - batch: no batch-size contract exists; the largest batch in audit_log was
+ *   154 (bulk_update, 2026-11-23), so 500 leaves about 3× headroom.
+ */
+export const ARRAY_LIMITS = { sizes: 50, variants: 26, batch: 500 } as const;
+
+/**
  * The MCP transport's own bounded read (SDK `readRequestBody`): it already
  * counts bytes after our bearer check, so `/mcp` pins its limit instead of
  * reading the body a second time.
  */
 export const MCP_BODY_LIMIT = 4 * MiB;
+
+/**
+ * Most array elements plus object members one tools/call may carry. The SDK
+ * counts them before the zod validation runs, so a deep or wide payload under
+ * 4 MiB is refused without being walked. A full mc_update_batch row is about
+ * 39, so a 500-row batch is about 20 000.
+ */
+export const MCP_MAX_TOOL_INPUT_ELEMENTS = 50_000;
 
 /**
  * The 413 answer. Every app-side 413 is logged with its route and byte count:

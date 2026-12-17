@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { moveMessages } from "@/lib/entities/messages";
 import { denyDemo, withSession } from "@/lib/scoped";
 import { writeAudit } from "@/lib/audit";
+import { ARRAY_LIMITS } from "@/lib/body-limit";
 
 const Body = z.object({
   moves: z
@@ -13,7 +14,8 @@ const Body = z.object({
         version: z.number().int(),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(ARRAY_LIMITS.batch),
   target_audience_key: z.string(),
 });
 

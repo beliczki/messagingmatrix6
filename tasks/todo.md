@@ -2619,3 +2619,10 @@ Robi döntései (2026-12-15, a hub öt pontjára):
   - A jóslat bevált. A mobilos betöltési időt nem mértem.
   - Link: https://erste.messagingmatrix.ai/artifacts/specialpreviews/handstand-flow/
 - [ ] **S3** (Robi dönt) egy sor az infra-mapbe a Box B alá: `/artifacts/` → `/var/www/erste-artifacts/`, nincs repóban.
+- [x] **S4** Frissítés ZIP-letöltővel (Robi: „frissült a demo html mert zip letöltő is került oda”), 10:25 UTC.
+  - Az új fájl sha256-a `25f593dc…ab282199`, mérete 6 864 924 B. Két gombbal bővült: „MC422a Flow ZIP” (a kiválasztott kreatív 30 JPG-je) és „Összes MC ZIP”. A ZIP-eket a böngésző rakja össze ugyanabból a 90 beágyazott JPG-ből, amely a régi fájlban is benne volt; ezt sorrendre és bájtra egyezőnek mértem. Új kép, külső hivatkozás vagy CSP-változás nincs, a látható szöveg csak a két gombbal bővült.
+  - A régi változat a boxon a webrooton kívül maradt meg: `/root/handstand-flow-rollback/index.v1-7bc4c40b.html` (0700-s mappa). Visszaállítás: `cp -p` vissza az `index.html` helyére.
+  - Ellenőrzés:
+    - curl: 200, `noindex`, és a letöltött bájtok sha256-a egyezik; a `/specialpreviews/` 403, a progressbar 200.
+    - Chrome-ban: a görgetés lépteti a kockát (01 → 23), a két ZIP-gomb látszik, és mindkettő `blob:` linket kapott a helyes fájlnévvel. Konzolhiba nincs.
+    - A letöltést élesben nem kattintottam meg, és a blob tartalmát az oldal CSP-je (`connect-src 'none'`) miatt nem tudtam kiolvasni. A ZIP-tartalmat a készítő session ellenőrizte helyben (PhotoShop `tasks/todos/20261214-handstand-export.md`, 54. sor), és az élő fájl bájtra egyezik a helyivel.

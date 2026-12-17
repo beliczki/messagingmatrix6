@@ -21,7 +21,7 @@ let erste: { id: number };
 let pkgId: string;
 let pngId: string;
 
-const anon = { url: "http://localhost/x" } as unknown as NextRequest;
+const anon = new NextRequest("http://localhost/x");
 
 function authedReq(token: string, url: string): NextRequest {
   return new NextRequest(url, {

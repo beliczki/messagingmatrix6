@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
   clients,
@@ -54,12 +54,7 @@ afterEach(async () => {
 function req(...parts: string[]) {
   const url = `http://localhost/publicshortcut/${parts.join("/")}`;
   return [
-    {
-      url,
-      nextUrl: new URL(url),
-      headers: new Headers(),
-      cookies: { get: () => undefined },
-    } as unknown as NextRequest,
+    new NextRequest(url),
     { params: Promise.resolve({ parts }) },
   ] as const;
 }
@@ -183,12 +178,7 @@ describe("GET /publicshortcut — DCO previews", () => {
     const token = signTokenWith(SECRET, "m", m.id);
     const url = `http://localhost/publicshortcut/${token}/300x250?html=1`;
     const res = await shortcutGET(
-      {
-        url,
-        nextUrl: new URL(url),
-        headers: new Headers(),
-        cookies: { get: () => undefined },
-      } as unknown as NextRequest,
+      new NextRequest(url),
       { params: Promise.resolve({ parts: [token, "300x250"] }) },
     );
     expect(res.status).toBe(200);

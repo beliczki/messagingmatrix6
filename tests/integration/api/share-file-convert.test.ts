@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import sharp from "sharp";
 import { eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, shareGalleries } from "@/db/schema";
 import { uploadFile } from "@/lib/entities/files";
@@ -20,7 +20,7 @@ let storageRoot: string;
 let erste: { id: number };
 
 function req(url: string): NextRequest {
-  return { url, headers: new Headers(), cookies: { get: () => undefined } } as unknown as NextRequest;
+  return new NextRequest(url);
 }
 
 async function share(fileId: string) {

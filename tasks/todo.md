@@ -467,6 +467,7 @@ Robi 2026-11-23: „indítsd a zod kártyát, és aztán térjünk át az alapos
   6. Az `adform-snapshots` és a `monitoring/import` a 60 MiB-os kérés-limitet kapta, a másik két feltöltés 50 MB-os fájlonkénti ellenőrzését nem.
 - **Tanulság, javaslat (Robi dönt).** Hiba: az S2-t a teljes `npm test` nélkül commitoltam, és egy közös wrapper változása 95 tesztet tört el. Két javaslat, az elsőt ajánlom:
   - (a) Önműködő ellenőrzés: ESLint `no-restricted-syntax` a `tests/`-ben az `as unknown as NextRequest`-re. Még 4 fájl használja, mind wrapper nélküli nyilvános route-on.
+    - **Kész 2026-12-17 (Robi kérte):** `eslint.config.mjs`, `tests/**`, error szinten. Mindkét alakot jelzi: az objektum-literál közvetlen castját és az `unknown`-on át menőt is. A `new NextRequest(…)`-et és az `src/`-ben ugyanezt a kódot nem jelzi. A maradék 4 fájl 5 fake-je valódi `NextRequest`-re cserélve; a 4 fájl tesztjei 32/32 zöldek. Lint: 0 hiba, 136 figyelmeztetés; tsc 0.
   - (b) Egy sor az `AGENTS.md` „Workflow notes”-ba: közös wrapper vagy helper változásakor commit előtt a teljes `npm test` fut.
 
 **Nyitott kérdések Robinak:**

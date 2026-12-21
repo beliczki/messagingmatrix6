@@ -20,7 +20,7 @@ Project-level guidance for every agent working in this repo: Claude Code, Codex 
 
 ## Versioning
 
-Semver (`major.minor.patch`), tracked in the single `package.json` at repo root. The current version is the one in that file. **Graduated to `6.0.0` on 2026-07-21.** Everything needed for base daily use is in place — the system is live. The former "pre-active-use punch list" at the bottom of `tasks/todo.md` is **no longer a launch blocker**; it is now the **top-priority backlog** (platform expansion — Meta/DV360/Direct Display, reporting ingest, creative↔cell matching, smoke tests). Regular post-`6.0.0` semver is the live rule from here.
+Semver (`major.minor.patch`), tracked in the single `package.json` at repo root. The current version is the one in that file. **Graduated to `6.0.0` on 2026-07-21.** Everything needed for base daily use is in place — the system is live. The former "pre-active-use punch list", now in `tasks/backlog/`, is **no longer a launch blocker**; it is now the **top-priority backlog** (platform expansion — Meta/DV360/Direct Display, reporting ingest, creative↔cell matching, smoke tests). Regular post-`6.0.0` semver is the live rule from here.
 
 **After finishing any shipped work — a completed plan, a bug fix, a new route/page/MCP tool, a schema migration, a dependency upgrade — remind the user to bump the version before wrapping up.** Don't bump silently. Surface a suggestion in the form:
 

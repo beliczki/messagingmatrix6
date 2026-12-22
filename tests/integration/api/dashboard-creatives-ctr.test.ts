@@ -16,6 +16,7 @@ import { createTestDb, type TestDb } from "../../helpers/test-db";
 
 let h: TestDb;
 let erste: { id: number };
+let telekom: { id: number };
 
 const NOW = new Date("2026-09-01T08:00:00Z");
 const today = resolveDayScope("2026-09-01", "day", NOW);
@@ -53,13 +54,14 @@ async function reported(
   clicks: number,
   matched = true,
   period: [string, string] = ["01/08/2026 00:00:00", "31/08/2026 23:59:59"],
+  clientId = erste.id,
 ) {
   let messageId: number | null = null;
   if (matched) {
     const [m] = await db
       .insert(messages)
       .values({
-        clientId: erste.id,
+        clientId,
         number: mcNumber,
         variant: "a",
         audience: `AUD_${mcNumber}`,
@@ -69,7 +71,7 @@ async function reported(
     messageId = m.id;
   }
   await db.insert(monitoring).values({
-    clientId: erste.id,
+    clientId,
     platform: "adform",
     audienceKey: `AUD_${mcNumber}`,
     topicKey: `topic_${mcNumber}`,
@@ -90,6 +92,10 @@ beforeEach(async () => {
   [erste] = await db
     .insert(clients)
     .values({ key: "erste", name: "Erste" })
+    .returning();
+  [telekom] = await db
+    .insert(clients)
+    .values({ key: "telekom", name: "Telekom" })
     .returning();
 });
 
@@ -196,6 +202,24 @@ describe("creative strip ordered by CTR", () => {
       "ctr",
     );
     expect(names(page)).toEqual(["szk.png"]);
+  });
+
+  it("ranks a tenant by its own reporting only", async () => {
+    // MC numbers are per tenant, so another tenant's MC1a is a different
+    // creative that happens to share the label. Its reporting must neither
+    // lift this tenant's MC1a nor give a rate to an MC this tenant never
+    // reported on.
+    await creative("one.png", 1);
+    await creative("two.png", 2);
+    await creative("three.png", 3);
+    await reported(1, 1_000_000, 1_000); // 0.10%
+    await reported(2, 200_000, 2_000); // 1.00%
+    await reported(1, 1_000_000, 50_000, true, undefined, telekom.id);
+    await reported(3, 300_000, 30_000, true, undefined, telekom.id);
+
+    const page = await listStripCreatives(erste.id, today, 0, 24, [], "ctr");
+    expect(names(page)).toEqual(["two.png", "one.png"]);
+    expect(page.total).toBe(2);
   });
 
   it("leaves the time ordering untouched", async () => {

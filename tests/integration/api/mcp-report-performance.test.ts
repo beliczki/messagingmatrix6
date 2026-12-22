@@ -179,3 +179,32 @@ describe("report_performance via MCP", () => {
     expect(json.rows).toHaveLength(0);
   });
 });
+
+describe("report periods across a year end", () => {
+  // Stored as the platform XLSX writes them, "DD/MM/YYYY HH:MM:SS". As text,
+  // "01/12/2026" sorts above "01/01/2027", so a text ordering calls December
+  // the newest period once January is in.
+  const DEC = { from: "01/12/2026 00:00:00", to: "31/12/2026 23:59:59" };
+  const JAN = { from: "01/01/2027 00:00:00", to: "31/01/2027 23:59:59" };
+  let proficio: { id: number };
+
+  beforeEach(async () => {
+    [proficio] = await db
+      .insert(clients)
+      .values({ key: "proficio", name: "Proficio" })
+      .returning();
+    await seedRow(proficio.id, { platform: "adform", product: "X", messageId: null, impressions: 100, clicks: 1, cost: 0, audienceKey: "dec", ...periods(DEC) });
+    await seedRow(proficio.id, { platform: "adform", product: "X", messageId: null, impressions: 200, clicks: 2, cost: 0, audienceKey: "jan", ...periods(JAN) });
+  });
+
+  it("list_report_periods lists January 2027 before December 2026", async () => {
+    const { json } = await callTool(proficio.id, "list_report_periods", {});
+    expect(json.map((p: { from: string }) => p.from)).toEqual([JAN.from, DEC.from]);
+  });
+
+  it("report_performance defaults to January 2027", async () => {
+    const { json } = await callTool(proficio.id, "report_performance", {});
+    expect(json.period).toEqual({ from: JAN.from, to: JAN.to });
+    expect(json.totals.total.impressions).toBe(200);
+  });
+});

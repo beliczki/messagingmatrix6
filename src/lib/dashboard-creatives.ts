@@ -130,21 +130,24 @@ export type StripSort = "time" | "ctr";
 export const CTR_MIN_IMPRESSIONS = 100_000;
 
 /**
- * Measured CTR per MC, as a subquery: matched monitoring rows only, summed over
- * every report period, and only MCs past the impression floor.
+ * Measured CTR per MC, as a subquery: the client's own matched monitoring rows
+ * only, summed over every report period, and only MCs past the impression floor.
  *
- * Matched only, because an unmatched row is by definition not attributable to
- * the MC whose tile would be ranked by it. All periods rather than the day
- * scope, because the scope is a day and monitoring keeps months — an MC's rate
- * is a property of its whole run, not of the window the strip is showing.
+ * The client's own, because MC numbers are per tenant: another tenant's MC1a is
+ * a different creative that only shares the label. Matched only, because an
+ * unmatched row is by definition not attributable to the MC whose tile would be
+ * ranked by it. All periods rather than the day scope, because the scope is a
+ * day and monitoring keeps months — an MC's rate is a property of its whole
+ * run, not of the window the strip is showing.
  */
-function mcPerformance() {
+function mcPerformance(clientId: number) {
   return sql`(
     select ${monitoring.mcNumber} as mc_number,
            ${monitoring.mcVariant} as mc_variant,
            sum(${monitoring.clicks})::float8 / sum(${monitoring.impressions}) as ctr
     from ${monitoring}
-    where ${monitoring.messageId} is not null
+    where ${monitoring.clientId} = ${clientId}
+      and ${monitoring.messageId} is not null
     group by ${monitoring.mcNumber}, ${monitoring.mcVariant}
     having sum(${monitoring.impressions}) >= ${CTR_MIN_IMPRESSIONS}
   )`;
@@ -192,7 +195,7 @@ export async function listStripCreatives(
   // Ranking by CTR also NARROWS the strip: an MC with no matched reporting, or
   // with too little of it to trust, has no rate to be ranked by and drops out
   // rather than trailing the list on a null.
-  const perf = sort === "ctr" ? mcPerformance() : null;
+  const perf = sort === "ctr" ? mcPerformance(clientId) : null;
   const ctrOf = (num: PgColumn, variant: PgColumn) =>
     sql`(select p.ctr from ${perf} p
           where p.mc_number = ${num} and p.mc_variant = ${variant})`;

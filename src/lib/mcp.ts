@@ -292,6 +292,13 @@ function resolvePeriodFrom(fromArg: string, available: string[]): string | null 
   return available.find((p) => periodDateKey(p) === target) ?? null;
 }
 
+// Newest report period first, on the parsed date: `period_from` is stored as
+// "DD/MM/YYYY HH:MM:SS" text, which sorts "01/12/2026" above "01/01/2027".
+// Same rule as /api/monitoring.
+function newestPeriodFirst(a: { from: string }, b: { from: string }): number {
+  return (periodDateKey(b.from) ?? "").localeCompare(periodDateKey(a.from) ?? "");
+}
+
 // Preview URLs are SIGNED and addressed by message id + size, not by the
 // preview row id (2026-09-24). Two reasons: /api/previews/[id] is behind the
 // session now, so an agent cannot reach it at all; and the message id is what
@@ -662,8 +669,8 @@ function registerReadTools(server: McpServer, ctx: McpContext): void {
         })
         .from(monitoring)
         .where(eq(monitoring.clientId, ctx.clientId))
-        .groupBy(monitoring.periodFrom, monitoring.periodTo)
-        .orderBy(desc(monitoring.periodFrom));
+        .groupBy(monitoring.periodFrom, monitoring.periodTo);
+      periods.sort(newestPeriodFirst);
       return jsonResult(periods);
     },
   );
@@ -686,8 +693,8 @@ function registerReadTools(server: McpServer, ctx: McpContext): void {
           to: monitoring.periodTo,
         })
         .from(monitoring)
-        .where(eq(monitoring.clientId, ctx.clientId))
-        .orderBy(desc(monitoring.periodFrom));
+        .where(eq(monitoring.clientId, ctx.clientId));
+      periods.sort(newestPeriodFirst);
       if (periods.length === 0) {
         const z = { impressions: 0, clicks: 0, cost: 0, ctr: null };
         return jsonResult({

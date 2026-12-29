@@ -114,11 +114,13 @@ describe("Monitoring page load order", () => {
     click(document.querySelector(".monitoring-row")!);
     expect(document.querySelector(".monitoring-detail")).not.toBeNull();
     expect(document.querySelector(".monitoring-detail .status-badge--unmatched")).toBeNull();
+    expect(document.querySelector(".monitoring-detail__preview")!.textContent).toContain("Loading…");
 
     await calls("/api/messages")[0]!.respond(200, {
       messages: [{ id: 7, number: 332, variant: "c", template: "html", audience: "aud", topic: "top" }],
     });
     expect(document.querySelector(".monitoring-detail__preview .thumb-checker")).not.toBeNull();
+    expect(document.querySelector(".monitoring-detail__preview")!.textContent).not.toContain("Loading…");
   });
 
   it("still calls an unlinked row unmatched, before the messages arrive too", async () => {

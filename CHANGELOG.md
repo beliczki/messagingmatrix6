@@ -5,6 +5,8 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.143.2] — 2026-12-29
+
 ### Fixed
 - The dashboard creative strip ordered by CTR ranks a client's creatives by that client's own
   reporting only; another client's report rows on the same MC number no longer count.

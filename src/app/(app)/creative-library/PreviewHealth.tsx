@@ -37,11 +37,15 @@ type Progress = { done: number; failed: number; current: string | null };
 export default function PreviewHealth({
   status,
   messageIds,
+  mcCount,
   collapsed = false,
 }: {
   status: PreviewStatus | undefined;
-  /** Message ids of the matrix items in the current filtered view. */
+  /** Every message row of the MCs in the current filtered view — all their
+   *  audience copies, since each row keeps its own previews. */
   messageIds: number[];
+  /** How many MCs those rows are: what the panel names as "in view". */
+  mcCount: number;
   collapsed?: boolean;
 }) {
   const [running, setRunning] = useState(false);
@@ -99,7 +103,8 @@ export default function PreviewHealth({
   }
 
   const missing = status?.mcCount ?? 0;
-  const scope = messageIds.length;
+  const scope = mcCount;
+  const canRun = !running && messageIds.length > 0;
   const title = missing
     ? `${status!.staleCount} size preview(s) across ${missing} MC(s) are missing or outdated. Generate shoots the ${scope} MC(s) in the current view on the server.`
     : "Every html MC has an up-to-date preview.";
@@ -109,7 +114,7 @@ export default function PreviewHealth({
       <button
         type="button"
         onClick={run}
-        disabled={running || scope === 0}
+        disabled={!canRun}
         title={title}
         aria-label={title}
         className="preview-health preview-health--collapsed relative flex size-9 items-center justify-center rounded-md text-slate-700 transition hover:bg-slate-100 disabled:opacity-40"
@@ -162,7 +167,7 @@ export default function PreviewHealth({
       <button
         type="button"
         onClick={run}
-        disabled={running || scope === 0}
+        disabled={!canRun}
         className="preview-health__run toolbar-btn--primary mt-1.5 flex w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
         title={title}
       >
@@ -204,6 +209,7 @@ export default function PreviewHealth({
         status={status}
         scope={scope}
         running={running}
+        canRun={canRun}
         onRun={run}
       />
     </div>
@@ -218,6 +224,7 @@ function PreviewHealthDialog({
   status,
   scope,
   running,
+  canRun,
   onRun,
 }: {
   open: boolean;
@@ -225,6 +232,7 @@ function PreviewHealthDialog({
   status: PreviewStatus | undefined;
   scope: number;
   running: boolean;
+  canRun: boolean;
   onRun: () => void;
 }) {
   const offenders = status?.offenders ?? [];
@@ -241,7 +249,7 @@ function PreviewHealthDialog({
           <button
             type="button"
             onClick={onRun}
-            disabled={running || scope === 0}
+            disabled={!canRun}
             className="toolbar-btn--primary flex items-center gap-2 rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
           >
             {running ? (

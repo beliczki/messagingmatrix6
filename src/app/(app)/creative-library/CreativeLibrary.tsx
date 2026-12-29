@@ -48,6 +48,7 @@ const SIZE_QUICK_SELECT: { presets: QuickPreset[] } = {
 import ArchiveToggle from "../_components/ArchiveToggle";
 import RightToolbar from "../_components/RightToolbar";
 import PreviewHealth, { type PreviewStatus } from "./PreviewHealth";
+import { previewRunScope } from "@/lib/preview-run-scope";
 import CreativeDetailDialog from "./CreativeDetailDialog";
 import DriveHealthCheck from "./DriveHealthCheck";
 import MatrixDetailDialog from "./MatrixDetailDialog";
@@ -650,15 +651,15 @@ export default function CreativeLibrary() {
     lastUpload,
   ]);
 
-  // The view lists one item per MC x size; the generator takes message ids, so
-  // the same card must not be sent four times.
-  const previewScopeIds = useMemo(
-    () => [
-      ...new Set(
-        filtered.flatMap((c) => (c.kind === "matrix" ? [c.message.id] : [])),
+  // Every audience copy of each MC in view, not only the row its tile was
+  // built from — see previewRunScope.
+  const previewScope = useMemo(
+    () =>
+      previewRunScope(
+        filtered.flatMap((c) => (c.kind === "matrix" ? [c.message] : [])),
+        messages,
       ),
-    ],
-    [filtered],
+    [filtered, messages],
   );
 
   const sorted = useMemo(() => sortListRows(filtered, sort), [filtered, sort]);
@@ -1007,7 +1008,8 @@ export default function CreativeLibrary() {
               <PreviewHealth
                 collapsed={collapsed}
                 status={previewStatusQ.data}
-                messageIds={previewScopeIds}
+                messageIds={previewScope.messageIds}
+                mcCount={previewScope.mcCount}
               />
               <ArchiveToggle
                 showArchived={showArchived}

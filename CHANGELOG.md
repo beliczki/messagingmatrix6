@@ -8,6 +8,8 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 ## [6.144.2] — 2026-12-29
 
 ### Fixed
+- The Monitoring page shows its list sooner: it asks for the matrix messages, which only feed the
+  thumbnails, after the list has arrived instead of beside it. The thumbnails come a little later.
 - The dashboard creative strip ordered by CTR ranks a client's creatives by that client's own
   reporting only; another client's report rows on the same MC number no longer count.
 - The MCP `list_report_periods` and `report_performance` tools order report periods by date, so

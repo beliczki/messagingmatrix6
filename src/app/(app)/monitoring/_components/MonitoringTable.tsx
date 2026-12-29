@@ -185,6 +185,10 @@ export default function MonitoringTable({
       fetch("/api/messages")
         .then((r) => r.json())
         .then((d: { messages: Message[] }) => d),
+    // After the list, not beside it: this is megabytes and only feeds the
+    // thumbnails, and asked for together the two slow each other down on the
+    // server (the live list waited about 0.6 s longer, 2026-12-29).
+    enabled: data !== null,
   });
   const templatesQ = useQuery({
     queryKey: ["templates", "folders"],

@@ -380,3 +380,5 @@ Robi kérése (2026-11-30, a 332c n4 dialógusa és a q8kq share legördülője 
 - Visszaút, ha kell: `restore --client erste --run s4-batch1 --as s4-batch1-undo --live`, utána ugyanez `s4-headlines`-re. Végső esetben a dump.
 - Következik: a 21 olvasatlan kreatív és a 19 olvasatlan tő olvasása, a többi adag (830 sor `visual_keyword`-jében még a tegnapi főcím áll), majd az 5. szelet (share overlay), külön review-val.
 - A 21 olvasatlan kreatív teljesen kimarad (kulcsszó sem; CA és Codex egyetért); a 19 olvasatlan tővel együtt az olvasási listán.
+
+**2026-12-30: a 4. szelet 2. adagja (`s4-batch2`) élesben lefutott.** Robi az átnézett listára: „add the headlines”. Ütközés nem volt, a kapu PASS, a visszaállítás száraz futása tiszta. Visszaút: `restore --client erste --run s4-batch2 --as s4-batch2-undo --live`. A lista, a futásfájl, a futás előtti állapot és a kimenetek a Drive `mm6-docs/slice4-runs-2026-12-30/` mappájában vannak (a repó nyilvános). Következik: a többi adag, majd az 5. szelet.

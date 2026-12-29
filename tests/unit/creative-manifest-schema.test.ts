@@ -58,6 +58,20 @@ describe("creativeManifestSchema", () => {
     expect(parse(manifest([group({ visual_keyword: "kosárlabdás\nzsákol" })])).success).toBe(false);
   });
 
+  // Robi, 2026-12-29: the delivery also gives the headline, as it stands on the
+  // creative. Not every creative has one, so the key may be left out.
+  it("accepts a one-line headline, or none", () => {
+    const r = parse(manifest([group({ headline: "Valósítsd meg nagyobb terveidet!" }), group({ files: ["b_300x250.png"] })]));
+    expect(r.success).toBe(true);
+    expect(r.data!.groups[0]!.headline).toBe("Valósítsd meg nagyobb terveidet!");
+    expect(r.data!.groups[1]!.headline).toBeUndefined();
+  });
+
+  it("rejects a blank or a multi-line headline", () => {
+    expect(parse(manifest([group({ headline: "  " })])).success).toBe(false);
+    expect(parse(manifest([group({ headline: "Valósítsd meg\nnagyobb terveidet!" })])).success).toBe(false);
+  });
+
   it("rejects a file listed in two groups", () => {
     expect(parse(manifest([group(), group({ variant: "d" })])).success).toBe(false);
   });

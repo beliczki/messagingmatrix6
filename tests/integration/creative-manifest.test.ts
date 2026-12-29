@@ -166,6 +166,41 @@ describe("applyCreativeManifest", () => {
     expect(after.copyKeyword).toBe("személyi kölcsön karrierváltáshoz");
   });
 
+  it("fills an empty headline from the manifest, audited", async () => {
+    const c = await creative();
+    const report = await applyCreativeManifest(db, erste.id, manifest([F1], { headline: "Válts karriert!" }), { dry: false });
+
+    expect(report.results[0]).toMatchObject({ status: "fill", creativeId: c.id });
+    expect((report.results[0] as { fill: string[] }).fill).toContain("headline");
+    expect((await reload(c.id)).headline).toBe("Válts karriert!");
+    const [audit] = await db.select().from(auditLog).where(eq(auditLog.entityId, String(c.id)));
+    expect(JSON.parse(audit!.before!)).toMatchObject({ headline: null });
+    expect(JSON.parse(audit!.after!)).toMatchObject({ headline: "Válts karriert!" });
+  });
+
+  it("never overwrites a filled headline", async () => {
+    const c = await creative({ headline: "Kézzel írt főcím" });
+    const report = await applyCreativeManifest(db, erste.id, manifest([F1], { headline: "Válts karriert!" }), { dry: false });
+
+    expect((report.results[0] as { kept: string[] }).kept).toContain("headline");
+    expect((await reload(c.id)).headline).toBe("Kézzel írt főcím");
+  });
+
+  it("fills only the headline on a creative that an earlier manifest filled, and keeps its provenance", async () => {
+    const c = await creative();
+    await applyCreativeManifest(db, erste.id, manifest([F1]), { dry: false });
+    const first = await reload(c.id);
+    expect(first.headline).toBeNull();
+
+    const report = await applyCreativeManifest(db, erste.id, manifest([F1], { headline: "Válts karriert!" }), { dry: false });
+
+    expect(report.results[0]).toMatchObject({ status: "fill", fill: ["headline"] });
+    const after = await reload(c.id);
+    expect(after.headline).toBe("Válts karriert!");
+    expect(after.imageReadAt).toBe(first.imageReadAt);
+    expect(after.imageReadModel).toBe("codex-manifest");
+  });
+
   it("counts an empty string as empty", async () => {
     const c = await creative({ visualKeyword: "", copyKeyword: "  " });
     await applyCreativeManifest(db, erste.id, manifest([F1]), { dry: false });

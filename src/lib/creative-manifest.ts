@@ -3,7 +3,8 @@
 // When Codex produces a delivery it also writes a `manifest.json` (form and
 // instruction: `creative-manifest.md` next to this file). Each group holds one
 // MC + variant whose files share the same text: the text on the picture, its
-// description, the key phrase of the copy and the keyword of the visual. This fills the
+// description, its headline if it has one, the key phrase of the copy and the
+// keyword of the visual. This fills the
 // matching creatives from it, so the matrix does not have to read the pictures
 // afterwards.
 //
@@ -11,7 +12,7 @@
 // - A file is matched by its exact `file_name` among the client's ACTIVE
 //   creatives. No match, several matches, or a creative that carries another
 //   MC or variant than the group are reported and never written.
-// - Only empty fields are filled, all six of them. A filled `image_text` or
+// - Only empty fields are filled, all seven of them. A filled `image_text` or
 //   `visual_keyword` stays as it is. On old rows `visual_keyword` is still a
 //   file-name slice (REBUILD_SPEC §6.4); those are being replaced by what the
 //   picture shows (tasks/todo.md, 2026-11-30, "Kreatív dialógus").
@@ -49,11 +50,20 @@ const keyword = z
   .min(1, "üres kulcsszó")
   .refine((v) => !/[\r\n]/.test(v), { message: "a kulcsszó egy kifejezés, egy sorban" });
 
+// The headline as it stands on the creative, its lines joined with spaces. A
+// creative without one leaves the key out, and its column stays NULL.
+const headline = z
+  .string()
+  .trim()
+  .min(1, "üres headline")
+  .refine((v) => !/[\r\n]/.test(v), { message: "a headline egy sorban, sortörés nélkül" });
+
 const groupSchema = z.strictObject({
   mc: z.number().int().positive(),
   variant: z.string().regex(/^[a-z]$/, "a variáns egy kisbetű (a, b, c …)"),
   image_text: nonBlank,
   image_description: nonBlank,
+  headline: headline.optional(),
   copy_keyword: keyword,
   visual_keyword: keyword,
   files: z.array(nonBlank).min(1),
@@ -82,12 +92,13 @@ export type CreativeManifest = z.infer<typeof creativeManifestSchema>;
 
 // The column names, in the order the report lists them. The provenance pair is
 // written with the reading (image_text / image_description), never on its own.
-type ContentField = "image_text" | "image_description" | "copy_keyword" | "visual_keyword";
+type ContentField = "image_text" | "image_description" | "headline" | "copy_keyword" | "visual_keyword";
 export type ManifestField = ContentField | "image_read_at" | "image_read_model";
 
 const CONTENT_FIELDS = [
   ["image_text", "imageText"],
   ["image_description", "imageDescription"],
+  ["headline", "headline"],
   ["copy_keyword", "copyKeyword"],
   ["visual_keyword", "visualKeyword"],
 ] as const satisfies readonly (readonly [ContentField, keyof typeof creatives.$inferSelect])[];
@@ -179,9 +190,11 @@ export async function applyCreativeManifest(
         const set: CreativeInput & CreativeReadingInput = {};
         const before: Record<string, string | null> = {};
         for (const [name, key] of CONTENT_FIELDS) {
+          const value = g[name];
+          if (value === undefined) continue;
           if (isEmpty(c[key])) {
             fill.push(name);
-            set[key] = g[name];
+            set[key] = value;
             before[key] = c[key];
           } else {
             kept.push(name);

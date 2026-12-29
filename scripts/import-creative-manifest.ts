@@ -1,5 +1,5 @@
 // Fill a client's creatives from a Codex delivery's manifest.json: the text on
-// the picture, its description, and the copy / visual keywords. Only empty
+// the picture, its description, its headline, and the copy / visual keywords. Only empty
 // fields are written; the rules and the form are in src/lib/creative-manifest.ts
 // and src/lib/creative-manifest.md.
 //

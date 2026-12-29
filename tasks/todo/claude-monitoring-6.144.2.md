@@ -16,7 +16,8 @@
 - [ ] A 6.144.1 (hub) kint van mindkét tenanton; addig a `main` zárolva.
 - [x] Teljes tesztkör: 157 fájl, 1502 teszt zöld; `tsc`, `eslint` 0 hiba.
 - [x] Deploy-terv átnézve (`~/agent-bus/requests/20261229-2145-mm6-6.144.2-deploy-v3.md`): Chief Architect OK változtatásokkal, Codex Stop; a nyitva maradt pontokról Robi dönt.
-- [ ] Merge, push, telekom, erste, újramérés.
+- Robi a Codex Stopja után (2026-12-29): „mehet így”, és a feladatot átadta az mm6 hubnak.
+- [ ] A hub viszi: merge, push, telekom, erste, újramérés.
 
 ## Később
 - Lejárt munkamenetnél az oldal elszáll: `tasks/backlog/monitoring-lejart-munkamenet.md`.

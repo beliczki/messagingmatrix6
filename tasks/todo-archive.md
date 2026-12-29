@@ -2895,7 +2895,7 @@ run (the divergence is just stale, not corrupt).
 
 ## 2026-06-07 — GO LIVE: mm6 → Hetzner (cutover erste.messagingmatrix.ai)
 
-Server: root@46.224.60.159 (4GB, Node 20.19.6). v5 erste(3003)/telekom/proficio retained.
+Server: root@<cÃ­m: infra-map> (4GB, Node 20.19.6). v5 erste(3003)/telekom/proficio retained.
 Target: /var/www/mm6-erste, port 6001, PM2 `mm6-erste`, domain erste.messagingmatrix.ai (cutover from v5).
 
 ### Phase A — Local git
@@ -2950,7 +2950,7 @@ Excel-like spreadsheet cell editor (click-type-tab, paste ranges, add columns in
 
 **Hosting:** Supabase **self-hosted on Hetzner** (Docker compose). Confirmed FREE —
 Supabase core is open source; only cost is the Hetzner server itself (already have
-46.224.60.159, may need more RAM/disk for the Postgres + Studio stack). No cloud bill.
+<cÃ­m: infra-map>, may need more RAM/disk for the Postgres + Studio stack). No cloud bill.
 
 **This is a real migration slice, not a one-liner.** mm6 today is SQLite via direct
 queries in `src/lib/entities/*` + a file-based migration runner. Sequencing:
@@ -2963,7 +2963,7 @@ queries in `src/lib/entities/*` + a file-based migration runner. Sequencing:
       dev engine), bound `127.0.0.1:5432` ONLY, `mem_limit:1g`, password in `.env`
       (chmod 600), named volume `mm6-db-data`, db `mm6`.
 - [x] SSH tunnel verified: `ssh -fNT -L 5433:localhost:5432 -i ~/.ssh/mm_key2
-      root@46.224.60.159` → local psql reaches it. Drizzle migrations APPLIED to the
+      root@<cÃ­m: infra-map>` → local psql reaches it. Drizzle migrations APPLIED to the
       server db → 19 tables live on Hetzner.
 - [x] Studio + postgres-meta added — `supabase/postgres-meta:v0.96.6` +
       `supabase/studio:2026.06.03-sha-0bca601`, mem-capped (meta 256m, studio 768m),
@@ -2971,8 +2971,8 @@ queries in `src/lib/entities/*` + a file-based migration runner. Sequencing:
       19 tables; Studio UI 200. Full stack uses only ~300MB extra → 2.2G free, prod safe.
       Demo JWT keys (localhost-only behind tunnel). NO Studio login — access control IS
       the SSH key (only someone who can open the tunnel reaches it).
-      TUNNELS: DB `ssh -fNT -L 5433:localhost:5432 -i ~/.ssh/mm_key2 root@46.224.60.159`
-               Studio `ssh -fNT -L 3001:localhost:3001 -i ~/.ssh/mm_key2 root@46.224.60.159`
+      TUNNELS: DB `ssh -fNT -L 5433:localhost:5432 -i ~/.ssh/mm_key2 root@<cÃ­m: infra-map>`
+               Studio `ssh -fNT -L 3001:localhost:3001 -i ~/.ssh/mm_key2 root@<cÃ­m: infra-map>`
                → open http://localhost:3001 in browser.
 - [ ] Backfill existing `db/matrix.db` data into the server Postgres (see PG-B).
       (Studio shows empty tables until this runs.)

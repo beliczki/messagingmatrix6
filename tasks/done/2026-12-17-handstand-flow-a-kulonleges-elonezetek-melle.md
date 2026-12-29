@@ -4,7 +4,7 @@
 - Box B nginx, `erste.messagingmatrix.ai` vhost: `location /artifacts/ { alias /var/www/erste-artifacts/; autoindex off; X-Robots-Tag noindex }`. A vhost megjegyzése: „Static, hand-made reports — erste only, not in the repo”. Egyik repóban sincs; a mm6 `deploy/nginx/` csak a maintenance- és proxy-snippeteket tartja.
 - `/var/www/erste-artifacts/specialpreviews/` (root:root, 2026-11-02): egyetlen elem, a `progressbar-test-MC412a.html` és a `progressbar-test-MC412a/` mappa. Egy szinttel feljebb a `meret-eloszlas.html`.
 - Láthatóság: nyilvános, a linket ismerő bárki látja. Bejelentkezés nélkül 200, a könyvtárlista 403, minden válasz `noindex`.
-- Nem ez: a `demo.messagingmatrix.ai` nem létezik (NXDOMAIN); a `messagingmatrix.ai` a Plesk hoston (144.76.12.87) futó marketingoldal (`~/messagingmatrix-home`).
+- Nem ez: a `demo.messagingmatrix.ai` nem létezik (NXDOMAIN); a `messagingmatrix.ai` a Plesk hoston (<cÃ­m: infra-map>) futó marketingoldal (`~/messagingmatrix-home`).
 - **Lelet:** a `/artifacts/` helyet sem az infra-map, sem a Drive `MessagingMatrix/` dokumentumai, sem a memória nem említi.
 
 **A fájl** (`MC422a_Flow_scroll_demo.html`, 6 808 981 B, sha256 `7bc4c40b…bcbd708b`):

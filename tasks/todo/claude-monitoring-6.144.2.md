@@ -14,7 +14,9 @@
 **Robi (2026-12-29):** „ha zöld, mehet a merge és a deploy”; tenantok: „Mindkettő”; a két olvasóhibával: „Igen, együtt”.
 - [x] Friss átnézés a teljes diffre (Codex): a kód rendben; a nyilvános repóba nem való adatok kivéve a kimenő előzményből, két kisebb észrevétel javítva.
 - [ ] A 6.144.1 (hub) kint van mindkét tenanton; addig a `main` zárolva.
-- [ ] Teljes tesztkör, deploy-terv review-ja, merge, push, telekom, erste, újramérés.
+- [x] Teljes tesztkör: 157 fájl, 1502 teszt zöld; `tsc`, `eslint` 0 hiba.
+- [x] Deploy-terv átnézve (`~/agent-bus/requests/20261229-2145-mm6-6.144.2-deploy-v3.md`): Chief Architect OK változtatásokkal, Codex Stop; a nyitva maradt pontokról Robi dönt.
+- [ ] Merge, push, telekom, erste, újramérés.
 
 ## Később
 - Lejárt munkamenetnél az oldal elszáll: `tasks/backlog/monitoring-lejart-munkamenet.md`.

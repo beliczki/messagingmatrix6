@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import xlsx from "node-xlsx";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, monitoring, users } from "@/db/schema";
 import { signSession, hashPassword } from "@/lib/auth";
@@ -64,12 +64,11 @@ function buildReport(keys: number): Buffer {
 function uploadReq(token: string, buffer: Buffer, filename: string): NextRequest {
   const form = new FormData();
   form.set("file", new File([new Uint8Array(buffer)], filename));
-  return {
-    url: "http://localhost/api/monitoring/import",
+  return new NextRequest("http://localhost/api/monitoring/import", {
+    method: "POST",
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-    formData: async () => form,
-  } as unknown as NextRequest;
+    body: form,
+  });
 }
 
 beforeEach(async () => {

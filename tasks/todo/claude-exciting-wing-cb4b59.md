@@ -110,11 +110,78 @@ Robi 2026-11-23: „indítsd a zod kártyát, és aztán térjünk át az alapos
   - Mellékes: a `custombrain`-t 16:29:24 és 16:29:44 között valaki más leállította és elindította (új pid), még az első lépésem előtt. Nem én voltam, és nem néztem utána, ki. Az én `pm2 save`-jeim (16:30:36, 16:31:21) már az online állapotát rögzítették.
   - Visszaállítás: a mentett ecosystem-fájlok vissza, ugyanaz a `pm2 delete` / `pm2 start --only`, majd `pm2 save`.
   - Az infra-map Box B sorát a gazdája (Learning) frissíti, szóltam neki.
+- **2026-12-17:** az S2–S4 pipáját a `f1fda2ce` (Shares előnézet, 11-24) kód nélkül tette ki, ezért visszavéve `[ ]`-re (a hub lelete, 12-15).
 - [x] **S2** `limitBody` + a wrapperek + a három nyilvános route + `/mcp` + 413-naplózás; az `adform-snapshots` és a `monitoring/import` megkapja a hiányzó méret-ellenőrzést. S0 tesztjei zöldek.
+  - **Kész 2026-12-17** (worktree `great-jang-e48b68`, nem pusholva): `src/lib/body-limit.ts` (`limitBody`, `countBody`, `runWithBodyLimit`, `declaredTooLarge`); a `withSession` / `withAdmin` sorrendje: deklarált hossz → `readSession` → korlátos olvasás → handler. Alapból 1 MiB; `{ body: "upload" }` (60 MiB, számlált stream) a négy feltöltésen, `{ body: "template" }` (5 MiB) a template-PUT-on. A három nyilvános route a `limitBody`-t hívja. Minden app-413 `[body-limit] 413 <metódus> <útvonal> bytes=… maxBytes=…` sort ír.
+  - **Eltérés a tervtől, `/mcp`:** az SDK 1.32.1 transportja a bearer-ellenőrzés után maga olvas, bájtszámlálóval (`readRequestBody`, 4 MiB, `Content-Length`-előszűréssel). A route ezért nem olvassa be még egyszer a törzset, hanem rögzíti a limitet (`maxRequestBodySize: MCP_BODY_LIMIT`, 4 MiB), és naplózza a 413-at. Ez a 413-teszt S2 előtt is zöld lett volna (az SDK alapértéke ugyanez), tehát a szerződést őrzi, nem pirosból vált zöldre.
+  - **Az S0-teszt egy helyen javítva:** az „auth nélküli kérés” eset `Content-Length`-tel 401-et várt. A v3 sorrend (a terv 311. és 349. sora) szerint a deklarált hossz a `readSession` előtt dönt, ezért ott 413 a helyes válasz. Mindkét változat azt is ellenőrzi, hogy a törzsből egy bájt sem olvasódik.
+  - **A `files/upload` „no boundary found” TypeError-ja a route hibája volt, nem a teszté.** A teszt törzse szándékosan nem multipart: a szerződés az, hogy 413 jön, mielőtt bármi parszolna. A route a teljes 61 MiB-ot beolvasta, és csak utána bukott el a parszoláson; a `req.formData()` hibáját nem kapta el, ezért 500 lett volna belőle. S2 után a számlált stream 60 MiB + egy chunk után leáll, és 413 jön. A limit alatti, hibás multipart továbbra is 500-at ad a `files/upload`-on (a másik három feltöltés 400-at). Ez meglévő, külön tétel.
 - [x] **S3** (a zod-patch merge-e után, és csak ha a merge-elt lockfile-ban a mért zod-verzió van) `.max(n)` a 18 korlátlan tömbre, egyenként; a meglévő `mc_labels` `.max(20)` marad. A „0 elem-hívás” tesztet a merge utáni lockfile-on megismétlem; `tools/list`-diff a baseline-hoz.
+  - **Kész 2026-12-17** (ugyanaz a worktree, nem pusholva). A lockfile-ban és a `node_modules`-ban zod 4.6.7 van. A limitek egy helyen: `ARRAY_LIMITS` (`sizes` 50, `variants` 26, `batch` 500) és `MCP_MAX_TOOL_INPUT_ELEMENTS` (50 000) a `src/lib/body-limit.ts`-ben. `.max()` egyenként: `mcp.ts`-ben 14 tömb (5× `sizes`, 1× `variants`, 8× batch: `prodlist_upsert.rows`, `audience_create_batch.audiences`, `topic_create_batch.topics`, `mc_create_batch.messages`, `mc_update_batch.updates`, `mc_copy_batch.source_mc_labels` és `.target_audience_keys`, `mc_move_batch.moves`), a REST-ben 4 (`bulk-copy` két tömbje, `bulk-move`, `bulk-delete`).
+  - **`tools/list`-diff** (a módosítás előtti és utáni dump, a `buildMcpServer`-ből): csak 14 új `maxItems` sor (1× 26, 5× 50, 8× 500), minden más azonos; a tömb-típus, az elem-séma, a `minItems` és az `optional` megmaradt.
+  - **Teszt:** `tests/integration/api/array-limits.test.ts`, 9 eset, az SDK Clienten és `InMemoryTransport`-on át. A limit fölött rossz típusú elemekkel: az MCP-hiba nem tartalmaz „expected string”-et, a REST 400 pontosan 1 issue-t ad (`too_big`), tehát az elemek nem validálódnak; nincs írás és audit-sor. 50 000 elem fölött „maximum of 50000 elements”, 40 000-nél siker. A S3-forrásokat `639efe3`-ra visszaállítva 8 piros, 1 zöld (melyik, azt nem jegyeztem fel; limit nélkül csak a „40 000 elem, siker” eset maradhat zöld). Eltérés a tervtől: a `maxToolInputElements` hibája nem JSON-RPC `InvalidParams`, hanem `isError: true` tool-eredmény (az SDK `tools/call`-kezelője alakítja át), a szöveget nézem.
+  - **Robinak, döntésre (nem változtattam):** a `mc_copy_batch` két 500-as tömbje szorzatként egy hívásban 250 000 másolatot enged. Ha ez sok, a szorzatra külön limit kell.
+  - A Settings → MCP prózája (`McpTab.tsx`) nem állít tömb-limitet; a `maxItems` az automatikus tool-listában megjelenik. Nem kellett hozzányúlni.
   - **Plusz, zod-verziótól függetlenül:** `new McpServer(info, { maxToolInputElements: 50_000 })` a `buildMcpServer`-ben. Az SDK 1.32.1 `validateToolInput`-ja a zod-validálás **előtt** megszámolja a tömbelemeket és az objektumkulcsokat, és a limit fölött `InvalidParams`-ot dob (ellenőrizve: `node_modules/@modelcontextprotocol/sdk/dist/cjs/server/mcp.js` 210–212). Egy teljes mezős `mc_update_batch`-sor kb. 39 elem, tehát az 500-as batch kb. 20 000 elem. A testvér-session (`mm6: JSON body limits…`) szerint a `tools/list`-et nem változtatja. Teszt az SDK Clienten és `InMemoryTransport`-on át, mert a meglévő tesztek közvetlenül a handlert hívják, és kihagyják a `validateToolInput`-ot.
-- [x] **S4** Verify (`npm test`, `tsc`, lint), diff-review külön reviewerrel (security), deploy telekom → erste Robi go-jával, az AGENTS.md teljes „After” listájával.
+- [ ] **S4** Verify (`npm test`, `tsc`, lint), diff-review külön reviewerrel (security), deploy telekom → erste Robi go-jával, az AGENTS.md teljes „After” listájával.
   - **Bump: minor (6.133.0).** A v3-körben a CA is visszavonta a patch-javaslatát: az AGENTS.md szerint a felhasználó által látható viselkedésváltozás minor, és a `tools/list` `maxItems` MCP-szerződés-változás. Robi dönt.
+    - **2026-12-17:** a 6.133.0 rég foglalt, a mostani verzió `6.143.1`. Javaslat: minor, `6.143.1` → `6.144.0`. Robi dönt.
+  - **Verify kész 2026-12-17** (worktree `great-jang-e48b68`, branch `claude/exciting-wing-cb4b59`; a deploy nincs kész, az Robi go-jára vár):
+    - tsc 0; lint 0 hiba, 136 figyelmeztetés (ennyi volt előtte is).
+    - `npm test` 1488/1489. Az egy hiba a `creative-field-run` „reads a run's audit rows past the 500-row page” esetének 5 s-os időtúllépése (5515 ms, load kb. 18–30). Egyedül futtatva zöld (4319 ms). Route-ot és wrappert nem érint, ezért nem ennek a diffnek a hibája.
+    - **Az első teljes futás 96 hibájából 95 az én regresszióm volt.** 17 integrációs tesztfájl kézzel épített objektumot adott a handlernek `NextRequest` helyett, `body` és `signal` nélkül, a wrapper pedig most mindkettőt olvassa. Élő kérésnek mindig van `body`-ja (stream vagy `null`) és `signal`-ja, ezért nem a `body-limit.ts`-t lazítottam: a 17 fájlban a fake helyére ugyanazzal az URL-lel, fejlécekkel és törzzsel valódi `NextRequest` került (`cff1768`). A production-kód nem változott. Az S2-commit előtt csak a célzott teszteket futtattam, a teljes csomagot nem; ezért derült ki csak itt.
+    - **Valódi `next start`-próba** (az S0-ból maradt „S2 utánra”). Helyben futott, prod builddel, Node 24.13.1-en; a box Node 24.22.3-at futtat. Egy eldobható DB-t használt (`mm6_bodylimit_probe` a teszt-Postgresen), amit utána töröltem. Mind curl-lel, kapcsolat-reset nélkül (curl exit 0, teljes JSON-válasz):
+
+      | Kérés | Válasz |
+      |---|---|
+      | `auth/login` 2 MiB `Content-Length`-tel | 413 |
+      | `auth/login` 2 MiB chunked | 413; a szerver 1 113 908 bájtot olvasott |
+      | `drafts` pontosan 1 MiB | 201 |
+      | `drafts` 2 MiB `Content-Length`-tel | 413 |
+      | `drafts` 2 MiB chunked | 413; 1 051 456 bájt olvasva |
+      | `drafts` 2 MiB chunked, auth nélkül | 401 |
+      | `files/upload` 61 MiB `Content-Length`-tel | 413 |
+      | `files/upload` 61 MiB chunked | 413; 62 972 660 bájt olvasva |
+      | `files/upload` 2 MiB chunked, legitim | 201 |
+
+      - A szerver RSS-e 87 MB-ról 235 MB-ra nőtt.
+      - A naplóban minden 413 egy `[body-limit]` sor; a deklarált hosszú kéréseknél a `bytes=` a deklarált hossz.
+  - **Független review (friss kontextusú subagent, a diff, a terv és a `security.md` alapján): OK with changes, biztonsági rést nem talált.**
+    - Javítva (`cff1768`): a nyilvános route-ok `Content-Length`-es esete most 0 olvasott bájtot vár. A „pontosan a limit” eset azt nézi, hogy a draft `name`-je „fits” (enélkül az olvashatatlan törzs is 201-et adott volna). Mindkettőt mutációval pirosra hoztam: a `limitBody` deklarált-hossz-ellenőrzése nélkül 2 piros, üres törzzsel 2 piros.
+    - Tévesnek ítélt lelet: „a stream mód S0-mérés nélkül lett választva”. Az S0 mérte (+102 MB a +201 MB ellen, lent „Feltöltési memória”), és a döntés ott áll. A „Node 20-as próba hiányzik” lelet is tárgytalan: mindkét tenant N4 óta (11-24) Node 24.22.3-on fut.
+    - Elfogadott eltérések: a `/mcp` 413-naplója a deklarált hosszt írja, mert a bájtokat az SDK számolja, és `bytes=unknown`, ha nincs `Content-Length`. A `/mcp` a bearer-ellenőrzéskor (`resolveBearerClient`) a hosszellenőrzés előtt írja a `last_used_at`-et, de törzset nem olvas. A wrapper-opció neve `{ body: "upload" }`, nem a tervbeli `{ maxBodyBytes }`.
+    - Stream módban a feltöltési handler a limit eldőlte előtt elindul. A négy route ma mind a `formData()` után ír, ezt kód-olvasással és a `files/upload`-teszttel ellenőriztem. Egy jövőbeli, `formData()` előtti írást semmi nem állítana meg; a `body-limit.ts` kommentje figyelmeztet erre.
+
+**Review — body-limit S2–S3 (2026-12-17)**
+- **Commitok** (nincs push, deploy, verziószám-emelés):
+  - `74a35bb`: S0 piros teszt, pipák vissza;
+  - `639efe3`: S2;
+  - `04b7163`: S3;
+  - `cff1768`: tesztek valódi `NextRequest`-tel, szigorúbb S0-assertek;
+  - plusz ez a todo-commit.
+- **Jóslat és megfigyelés.**
+  - Bejött:
+    - limit fölött 413, a handler előtt;
+    - auth nélkül 0 olvasott bájt;
+    - limit alatt nincs változás (`npm test`, élő `next start`);
+    - a `tools/list`-ben csak a 14 `maxItems` változott;
+    - a 413 teljes, reset nélkül.
+  - Nem jósoltam meg:
+    - a 17 tesztfájl kézi request-fake-jei eltörnek;
+    - a `/mcp` 413-at az SDK S2 előtt is adta;
+    - az S0-teszt egy esete a v3 sorrenddel ütközött;
+    - a `maxToolInputElements` hibája tool-eredmény, nem JSON-RPC hiba.
+- **Utómunka, külön tételek (nem csináltam meg):**
+  1. A `files/upload` hibás multipartra (limit alatt) 500-at ad, a másik három feltöltés 400-at. Ez meglévő hiba.
+  2. Az `asset_upload` leírása „max 10MB decoded” `data_base64`-et ígér (`mcp.ts` `ASSET_BASE64_MAX`). Base64-ben ez kb. 13,4 MB-os törzs, de az nginx `/mcp` 5m, az SDK 4 MiB, tehát 3 MB fölötti inline feltöltés ma sem megy át. Ez meglévő: a leírást kell javítani, vagy a limitet emelni. Robi dönt.
+  3. A `mc_copy_batch` és a REST `bulk-copy` 500 × 500 = 250 000 másolatot enged egy hívásban. Kell szorzat-limit? Robi dönt.
+  4. A kézzel ellenőrzött (nem zodos) tömbök korlát nélkül maradtak. Az `audiences/reorder`-t a reviewer kódban ellenőrizte: 1 MiB-ba kb. 150 000 id fér, ami túllépi a Postgres 65 535-ös bind-paraméter-limitjét, ilyenkor 500 jön (PLAUSIBLE). A topics/keywords reorder valószínűleg ugyanilyen. Ez az S3 18-as listájának testvére.
+  5. A `creative-field-run` 500-soros tesztje terhelés alatt túllépi az 5 s-ot (4,3 s egyedül).
+  6. Az `adform-snapshots` és a `monitoring/import` a 60 MiB-os kérés-limitet kapta, a másik két feltöltés 50 MB-os fájlonkénti ellenőrzését nem.
+- **Tanulság, javaslat (Robi dönt).** Hiba: az S2-t a teljes `npm test` nélkül commitoltam, és egy közös wrapper változása 95 tesztet tört el. Két javaslat, az elsőt ajánlom:
+  - (a) Önműködő ellenőrzés: ESLint `no-restricted-syntax` a `tests/`-ben az `as unknown as NextRequest`-re. Még 4 fájl használja, mind wrapper nélküli nyilvános route-on.
+    - **Kész 2026-12-17 (Robi kérte):** `eslint.config.mjs`, `tests/**`, error szinten. Mindkét alakot jelzi: az objektum-literál közvetlen castját és az `unknown`-on át menőt is. A `new NextRequest(…)`-et és az `src/`-ben ugyanezt a kódot nem jelzi. A maradék 4 fájl 5 fake-je valódi `NextRequest`-re cserélve; a 4 fájl tesztjei 32/32 zöldek. Lint: 0 hiba, 136 figyelmeztetés; tsc 0.
+  - (b) Egy sor az `AGENTS.md` „Workflow notes”-ba: közös wrapper vagy helper változásakor commit előtt a teljes `npm test` fut.
 
 **Nyitott kérdések Robinak:**
 1. ~~Gate-típus~~ — eldöntve: ötvözet (2026-11-23). A v3 ezen belül marad, csak a handler előtt olvas.

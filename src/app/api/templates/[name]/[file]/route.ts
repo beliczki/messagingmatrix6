@@ -26,4 +26,4 @@ export const PUT = withAdmin<Params>(async ({ req, params }) => {
     return NextResponse.json({ error: result.reason }, { status });
   }
   return NextResponse.json({ ok: true, bytes: result.bytes });
-});
+}, { body: "template" });

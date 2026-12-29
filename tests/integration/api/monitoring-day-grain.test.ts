@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { asc, eq } from "drizzle-orm";
 import xlsx from "node-xlsx";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, monitoring, users } from "@/db/schema";
 import { signSession, hashPassword } from "@/lib/auth";
@@ -55,12 +55,11 @@ async function upload(buffer: Buffer, filename = "Creative rep_08_2026.xlsx") {
   const token = await signSession(u);
   const form = new FormData();
   form.set("file", new File([new Uint8Array(buffer)], filename));
-  const req = {
-    url: "http://localhost/api/monitoring/import",
+  const req = new NextRequest("http://localhost/api/monitoring/import", {
+    method: "POST",
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-    formData: async () => form,
-  } as unknown as NextRequest;
+    body: form,
+  });
   const res = await importPOST(req, { params: Promise.resolve({}) });
   expect(res.status).toBe(200);
   return JSON.parse(await res.text());
@@ -69,12 +68,9 @@ async function upload(buffer: Buffer, filename = "Creative rep_08_2026.xlsx") {
 async function readBack() {
   const [u] = await db.select().from(users).limit(1);
   const token = await signSession(u);
-  const req = {
-    url: "http://localhost/api/monitoring",
-    nextUrl: new URL("http://localhost/api/monitoring"),
+  const req = new NextRequest("http://localhost/api/monitoring", {
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-  } as unknown as NextRequest;
+  });
   const res = await monitoringGET(req, { params: Promise.resolve({}) });
   return JSON.parse(await res.text());
 }

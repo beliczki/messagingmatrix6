@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import postgres from "postgres";
 import { db } from "@/db";
 import { clients, creatives, users } from "@/db/schema";
@@ -48,12 +48,11 @@ async function seed(clientId: number, fileName: string) {
 }
 
 function patchReq(token: string, id: number, body: unknown): NextRequest {
-  return {
-    url: `http://localhost/api/creatives/${id}`,
+  return new NextRequest(`http://localhost/api/creatives/${id}`, {
+    method: "PATCH",
     headers: new Headers({ authorization: `Bearer ${token}`, "content-type": "application/json" }),
-    cookies: { get: () => undefined },
-    json: async () => body,
-  } as unknown as NextRequest;
+    body: JSON.stringify(body),
+  });
 }
 
 async function patch(id: number, body: unknown) {

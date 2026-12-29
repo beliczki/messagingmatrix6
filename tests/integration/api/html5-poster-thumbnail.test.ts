@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, shareGalleries, users } from "@/db/schema";
 import { hashPassword, signSession } from "@/lib/auth";
@@ -28,11 +28,9 @@ let storageRoot: string;
 let erste: { id: number };
 
 function req(url: string, token?: string): NextRequest {
-  return {
-    url,
+  return new NextRequest(url, {
     headers: new Headers(token ? { authorization: `Bearer ${token}` } : {}),
-    cookies: { get: () => undefined },
-  } as unknown as NextRequest;
+  });
 }
 
 async function pkg(dimensions: string | undefined) {

@@ -95,4 +95,4 @@ export const POST = withAdmin(async ({ req, claims }) => {
     skipped: result.skipped,
     errors: result.errors,
   });
-});
+}, { body: "upload" });

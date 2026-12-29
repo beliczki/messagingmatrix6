@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import {
   clients,
@@ -36,11 +36,9 @@ type ListRow = {
 };
 
 function req(token: string, query = ""): NextRequest {
-  return {
-    url: `http://localhost/api/share-galleries${query}`,
+  return new NextRequest(`http://localhost/api/share-galleries${query}`, {
     headers: new Headers({ authorization: `Bearer ${token}` }),
-    cookies: { get: () => undefined },
-  } as unknown as NextRequest;
+  });
 }
 
 async function list(query = ""): Promise<ListRow[]> {

@@ -19,6 +19,26 @@ const eslintConfig = [
       "react-hooks/preserve-manual-memoization": "warn",
     },
   },
+  {
+    // A route test calls its handler with a real NextRequest. An object literal cast to
+    // NextRequest has no body stream and no abort signal, which the route wrappers read
+    // (src/lib/body-limit.ts): 95 tests broke that way in the body-limit S2 (2026-12-17).
+    files: ["tests/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "TSAsExpression[typeAnnotation.typeName.name='NextRequest'] > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+          message: "Build a real `new NextRequest(url, init)`, not an object cast to NextRequest.",
+        },
+        {
+          selector: "TSAsExpression[typeAnnotation.typeName.name='NextRequest'] > ObjectExpression",
+          message: "Build a real `new NextRequest(url, init)`, not an object cast to NextRequest.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

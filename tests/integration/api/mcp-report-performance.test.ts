@@ -202,6 +202,19 @@ describe("report periods across a year end", () => {
     expect(json.map((p: { from: string }) => p.from)).toEqual([JAN.from, DEC.from]);
   });
 
+  it("orders periods that start on the same day by their time", async () => {
+    const at = (h: string) => ({ from: `15/01/2027 ${h}:00:00`, to: "31/01/2027 23:59:59" });
+    for (const h of ["06", "18", "03", "12"]) {
+      await seedRow(proficio.id, { platform: "adform", product: "X", messageId: null, impressions: 1, clicks: 0, cost: 0, audienceKey: `h${h}`, ...periods(at(h)) });
+    }
+    const { json } = await callTool(proficio.id, "list_report_periods", {});
+    expect(json.map((p: { from: string }) => p.from)).toEqual([
+      at("18").from, at("12").from, at("06").from, at("03").from, JAN.from, DEC.from,
+    ]);
+    const perf = await callTool(proficio.id, "report_performance", {});
+    expect(perf.json.period.from).toBe(at("18").from);
+  });
+
   it("report_performance defaults to January 2027", async () => {
     const { json } = await callTool(proficio.id, "report_performance", {});
     expect(json.period).toEqual({ from: JAN.from, to: JAN.to });

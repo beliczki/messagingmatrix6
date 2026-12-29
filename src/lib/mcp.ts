@@ -294,9 +294,13 @@ function resolvePeriodFrom(fromArg: string, available: string[]): string | null 
 
 // Newest report period first, on the parsed date: `period_from` is stored as
 // "DD/MM/YYYY HH:MM:SS" text, which sorts "01/12/2026" above "01/01/2027".
-// Same rule as /api/monitoring.
+// Same rule as /api/monitoring. On the same day the stored text decides, as it
+// then differs only in the time.
 function newestPeriodFirst(a: { from: string }, b: { from: string }): number {
-  return (periodDateKey(b.from) ?? "").localeCompare(periodDateKey(a.from) ?? "");
+  return (
+    (periodDateKey(b.from) ?? "").localeCompare(periodDateKey(a.from) ?? "") ||
+    b.from.localeCompare(a.from)
+  );
 }
 
 // Preview URLs are SIGNED and addressed by message id + size, not by the

@@ -17,7 +17,7 @@
 - [ ] Teljes tesztkör, deploy-terv review-ja, merge, push, telekom, erste, újramérés.
 
 ## Később
-- Lejárt munkamenetnél a `/api/monitoring` 401-es válaszát az oldal adatként kezeli, és elszáll (`MonitoringTable.tsx`, nincs `r.ok`-ellenőrzés).
+- Lejárt munkamenetnél az oldal elszáll: `tasks/backlog/monitoring-lejart-munkamenet.md`.
 - Egy párosított sor, amelynek nincs előnézete vagy a kérése elhasal, a részletek ablakában „unmatched”-nek látszik (`MonitoringDetailDialog.tsx`; a `messageId` alapján kellene dönteni).
 - A `report_performance` az azonos kezdetű, de eltérő végű periódusokat összevonja (`mcp.ts`).
 - Ha a lista így is lassú: `(client_id, period_from)` index nagyobb `work_mem`-mel együtt (az index egyedül nem segít), vagy havi összesítő tábla, amit az import tölt.

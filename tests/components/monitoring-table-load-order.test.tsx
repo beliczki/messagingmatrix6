@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MonitoringTable from "@/app/(app)/monitoring/_components/MonitoringTable";
-import { heldFetch, mount } from "./dom";
+import { click, heldFetch, mount } from "./dom";
 
 const FROM = "01/11/2026 00:00:00";
 const TO = "30/11/2026 23:59:59";
@@ -100,5 +100,31 @@ describe("Monitoring page load order", () => {
     });
 
     expect(document.querySelectorAll(".monitoring-row__preview")).toHaveLength(1);
+  });
+
+  it("does not call a linked row unmatched while its messages are still on the way", async () => {
+    const matched = { ...PAYLOAD.rows[0]!, messageId: 7, matchLevel: "exact" };
+    open();
+    await calls("/api/templates/folders")[0]!.respond(200, {
+      templates: [{ name: "html", sizes: ["300x250"], defaultSize: "300x250", kind: "html" }],
+    });
+    await calls("/api/audiences")[0]!.respond(200, { audiences: [{ key: "aud", product: "SZK" }] });
+    await calls("/api/monitoring")[0]!.respond(200, { ...PAYLOAD, rows: [matched] });
+
+    click(document.querySelector(".monitoring-row")!);
+    expect(document.querySelector(".monitoring-detail")).not.toBeNull();
+    expect(document.querySelector(".monitoring-detail .status-badge--unmatched")).toBeNull();
+
+    await calls("/api/messages")[0]!.respond(200, {
+      messages: [{ id: 7, number: 332, variant: "c", template: "html", audience: "aud", topic: "top" }],
+    });
+    expect(document.querySelector(".monitoring-detail__preview .thumb-checker")).not.toBeNull();
+  });
+
+  it("still calls an unlinked row unmatched, before the messages arrive too", async () => {
+    open();
+    await calls("/api/monitoring")[0]!.respond(200, PAYLOAD);
+    click(document.querySelector(".monitoring-row")!);
+    expect(document.querySelectorAll(".monitoring-detail .status-badge--unmatched")).toHaveLength(2);
   });
 });

@@ -618,6 +618,10 @@ export default function MonitoringTable({
               ? previewById.get(detailRow.messageId)
               : undefined
           }
+          previewPending={
+            detailRow.messageId !== null &&
+            (messagesQ.isPending || templatesQ.isPending)
+          }
           rows={data?.rows ?? []}
           trend={data?.mcTrend ?? []}
           onClose={() => setDetailRowId(null)}

@@ -42,6 +42,7 @@ export default function MonitoringDetailDialog({
   messageName,
   messageStatus,
   preview,
+  previewPending,
   rows,
   trend,
   onClose,
@@ -50,6 +51,8 @@ export default function MonitoringDetailDialog({
   messageName: string | null;
   messageStatus: string | null;
   preview?: Preview;
+  /** The row is linked, but what its preview needs is still loading. */
+  previewPending: boolean;
   rows: DetailRow[];
   trend: TrendRow[];
   onClose: () => void;
@@ -112,7 +115,7 @@ export default function MonitoringDetailDialog({
     { impressions: 0, clicks: 0 },
   );
 
-  const matched = !!preview || messageName !== null;
+  const matched = !!preview || previewPending || messageName !== null;
 
   return (
     <div
@@ -151,7 +154,7 @@ export default function MonitoringDetailDialog({
         </header>
 
         <div className="monitoring-detail__body flex flex-col gap-4 overflow-auto p-5 sm:flex-row">
-          {/* preview (matched) or unmatched placeholder */}
+          {/* preview (matched), its loading state, or unmatched placeholder */}
           <div className="monitoring-detail__preview shrink-0">
             {preview ? (
               <div className="thumb-checker h-[250px] w-[300px] overflow-hidden rounded-md border border-slate-200">
@@ -162,6 +165,11 @@ export default function MonitoringDetailDialog({
                   mode="fit-rect"
                   templateMeta={preview.templateMeta}
                 />
+              </div>
+            ) : previewPending ? (
+              <div className="flex h-[250px] w-[300px] items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-xs text-slate-500">
+                <Icon name="spinner" className="mr-2 inline size-4 animate-spin" />
+                Loading…
               </div>
             ) : (
               <div className="flex h-[250px] w-[300px] flex-col items-center justify-center gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 text-slate-400">

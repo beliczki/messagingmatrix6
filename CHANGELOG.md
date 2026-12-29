@@ -5,6 +5,14 @@ All notable changes to MessagingMatrix v6 are recorded here. Format follows
 
 ## [Unreleased]
 
+## [6.144.1] — 2026-12-29
+
+### Fixed
+- Creative Library: Generate previews now shoots every audience copy of the MCs in the filtered
+  view, not only the row the tile was built from. The other copies used to stay stale, so the
+  "MC missing" count did not go down after a run. The button is enabled whenever the view has a
+  row to send.
+
 ## [6.144.0] — 2026-12-17
 
 ### Added

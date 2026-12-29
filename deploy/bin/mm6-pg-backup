@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# mm6-pg-backup <target dir>
+#
+# One verified dump of the mm6 database. The dump gets its final name only after
+# it was read back in full: `pg_restore --list` reads the header alone and
+# accepts a truncated file. Old dumps go only after a good new one, by count, so
+# a long outage never empties the folder.
+set -euo pipefail
+umask 077
+
+DIR=${1:?usage: mm6-pg-backup <target dir>}
+KEEP=14
+DB=supabase-mm6-db
+
+say() { echo "$(date -u +%FT%TZ) $*"; }
+trap 'rc=$?; rm -f "${TMP:-}"; [ $rc -eq 0 ] || say "FAIL (exit $rc)"' EXIT
+
+# The volume is mounted nofail: without it this folder does not exist. Never create it here.
+[ -d "$DIR" ] || { say "missing folder: $DIR"; exit 1; }
+
+OUT="$DIR/mm6-$(date -u +%Y%m%d-%H%M%S).dump"
+TMP="$OUT.partial"
+
+docker exec "$DB" pg_dump -U postgres -Fc mm6 > "$TMP"
+docker exec -i "$DB" pg_restore -f - < "$TMP" > /dev/null
+docker exec -i "$DB" pg_restore --list < "$TMP" | grep 'TABLE DATA public creatives ' > /dev/null \
+  || { say "no creatives table in the dump"; exit 1; }
+sync "$TMP"
+mv "$TMP" "$OUT"
+
+ls -1r "$DIR"/mm6-*.dump | tail -n +$((KEEP + 1)) | while read -r old; do rm -- "$old"; done
+say "OK $(basename "$OUT") $(wc -c < "$OUT" | tr -d ' ') bytes, $(ls -1 "$DIR"/mm6-*.dump | wc -l | tr -d ' ') kept"

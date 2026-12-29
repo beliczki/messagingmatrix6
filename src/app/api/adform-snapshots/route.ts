@@ -360,7 +360,7 @@ export const POST = withSession(async ({ req, claims }) => {
   return NextResponse.json({
     snapshot: shape(inserted, await emailLookup(inserted.uploadedBy)),
   });
-});
+}, { body: "upload" });
 
 function findColumnMismatch(
   uploaded: string[],

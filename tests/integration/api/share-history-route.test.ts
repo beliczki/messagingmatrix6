@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { clients, messages, shareGalleries, users } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
@@ -15,9 +15,9 @@ let h: TestDb;
 let erste: { id: number };
 
 function req(shareId: string, itemKey: string): NextRequest {
-  return {
-    url: `http://localhost/share/${shareId}/history?itemKey=${encodeURIComponent(itemKey)}`,
-  } as unknown as NextRequest;
+  return new NextRequest(
+    `http://localhost/share/${shareId}/history?itemKey=${encodeURIComponent(itemKey)}`,
+  );
 }
 
 function call(shareId: string, itemKey: string) {

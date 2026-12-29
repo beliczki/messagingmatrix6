@@ -9,7 +9,7 @@
 // namesake, so the reference's own audiences keep the lookup on its axis.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import xlsx from "node-xlsx";
 import { db } from "@/db";
 import { audiences, clients, config, feedExports, messages, topics, users } from "@/db/schema";
@@ -90,12 +90,11 @@ async function upload(buffer: Buffer) {
   const form = new FormData();
   form.set("file", new File([new Uint8Array(buffer)], "adform-reference.xlsx"));
   const res = await POST(
-    {
-      url: "http://localhost/api/adform-snapshots",
+    new NextRequest("http://localhost/api/adform-snapshots", {
+      method: "POST",
       headers: new Headers({ authorization: `Bearer ${await signSession(u)}` }),
-      cookies: { get: () => undefined },
-      formData: async () => form,
-    } as unknown as NextRequest,
+      body: form,
+    }),
     { params: Promise.resolve({}) },
   );
   expect(res.status).toBe(200);

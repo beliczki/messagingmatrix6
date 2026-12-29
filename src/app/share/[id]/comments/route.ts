@@ -3,6 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db";
 import { shareComments, shareGalleries } from "@/db/schema";
+import { BODY_LIMITS, limitBody } from "@/lib/body-limit";
 
 // Public comment API for the share viewer. No auth — anyone with the share
 // link can post or read comments. To keep abuse manageable we cap body
@@ -54,7 +55,11 @@ export async function POST(
   if (!share) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  const body = (await req.json().catch(() => null)) as
+  // Public (anyone with the link): the body is bounded before it is read
+  // (src/lib/body-limit.ts).
+  const limited = await limitBody(req, BODY_LIMITS.json.maxBytes);
+  if (!limited.ok) return limited.response;
+  const body = (await limited.req.json().catch(() => null)) as
     | {
         itemKey?: unknown;
         authorName?: unknown;

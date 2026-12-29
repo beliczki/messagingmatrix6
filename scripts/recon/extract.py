@@ -14,7 +14,7 @@ CID = 8
 
 def psql(sql):
     env = dict(os.environ)
-    with open("/Users/robertbeliczki/messagingmatrix6/.env.local") as f:
+    with open("/Users/robertbeliczki/Repositories/messagingmatrix6/.env.local") as f:
         for line in f:
             if line.startswith("DATABASE_URL"):
                 env["PGPASSWORD"] = re.search(r"://[^:]+:([^@]+)@", line).group(1)

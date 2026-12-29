@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { audiences, channels, clients, messages, topics, users } from "@/db/schema";
@@ -17,15 +17,14 @@ let h: TestDb;
 let erste: { id: number };
 
 function authedReq(token: string, body: unknown): NextRequest {
-  return {
-    url: "http://localhost/api/drafts/1/promote",
+  return new NextRequest("http://localhost/api/drafts/1/promote", {
+    method: "POST",
     headers: new Headers({
       authorization: `Bearer ${token}`,
       "content-type": "application/json",
     }),
-    cookies: { get: () => undefined },
-    json: async () => body,
-  } as unknown as NextRequest;
+    body: JSON.stringify(body),
+  });
 }
 
 async function adminToken() {

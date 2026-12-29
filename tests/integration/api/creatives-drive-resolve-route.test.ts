@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import type { NextRequest } from "next/server";
+import { NextRequest } from "next/server";
 import { db } from "@/db";
 import { auditLog, clients, creatives, users } from "@/db/schema";
 import { hashPassword, signSession } from "@/lib/auth";
@@ -30,15 +30,14 @@ let h: TestDb;
 let erste: { id: number };
 
 function authedReq(token: string, body: unknown): NextRequest {
-  return {
-    url: "http://localhost/api/creatives/drive-resolve",
+  return new NextRequest("http://localhost/api/creatives/drive-resolve", {
+    method: "POST",
     headers: new Headers({
       authorization: `Bearer ${token}`,
       "content-type": "application/json",
     }),
-    cookies: { get: () => undefined },
-    json: async () => body,
-  } as unknown as NextRequest;
+    body: JSON.stringify(body),
+  });
 }
 
 async function adminToken() {

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { archiveMessages, deleteMessages } from "@/lib/entities/messages";
 import { denyDemo, withSession } from "@/lib/scoped";
 import { writeAudit } from "@/lib/audit";
+import { ARRAY_LIMITS } from "@/lib/body-limit";
 
 // mode "archive" → soft (archived_at, restorable from "Show archived").
 // mode "purge"   → hard (row gone; only the audit entry keeps the before-state).
@@ -16,7 +17,8 @@ const Body = z.object({
         version: z.number().int(),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(ARRAY_LIMITS.batch),
 });
 
 export const POST = withSession(async ({ req, claims }) => {

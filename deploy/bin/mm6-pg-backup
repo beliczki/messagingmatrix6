@@ -3,17 +3,53 @@
 #
 # One verified dump of the mm6 database. The dump gets its final name only after
 # it was read back in full: `pg_restore --list` reads the header alone and
-# accepts a truncated file. Old dumps go only after a good new one, by count, so
-# a long outage never empties the folder.
+# accepts a truncated file. Old dumps go only after a good new one, and their age
+# is counted from that new one, so a long outage never empties the folder.
 set -euo pipefail
 umask 077
 
 DIR=${1:?usage: mm6-pg-backup <target dir>}
-KEEP=14
+DAILY_DAYS=7
+WEEKLY_DAYS=28
 DB=supabase-mm6-db
 
 say() { echo "$(date -u +%FT%TZ) $*"; }
 trap 'rc=$?; rm -f "${TMP:-}"; [ $rc -eq 0 ] || say "FAIL (exit $rc)"' EXIT
+
+# Keep every dump of the last DAILY_DAYS days, one of each week in the last
+# WEEKLY_DAYS days, and the last one of every month. In a week where a month
+# ends, that month's last dump is also the weekly one. The newest dump stays.
+prune() {
+  local i j n name day epoch age keep week names epochs weeks months
+  names=() epochs=() weeks=() months=()
+  while read -r name; do
+    [[ $name =~ ^mm6-([0-9]{8})-[0-9]{6}\.dump$ ]] || continue
+    day=${BASH_REMATCH[1]}
+    names+=("$name") months+=("${day:0:6}")
+    read -r epoch week <<< "$(date -u -d "$day" '+%s %G-%V')"
+    [[ $epoch =~ ^[0-9]+$ && -n $week ]] || return 1   # never delete on a date we cannot read
+    epochs+=("$epoch") weeks+=("$week")
+  done < <(ls -1r "$DIR")
+  n=${#names[@]}
+  for ((i = 0; i < n; i++)); do   # newest first
+    age=$(( (epochs[0] - epochs[i]) / 86400 ))
+    keep=no
+    if [ $age -lt $DAILY_DAYS ]; then
+      keep=yes
+    elif [ "${months[i]}" != "${months[i-1]}" ]; then
+      keep=yes
+    elif [ $age -lt $WEEKLY_DAYS ] && [ "${weeks[i]}" != "${weeks[i-1]}" ]; then
+      keep=yes
+      for ((j = i + 1; j < n; j++)); do
+        [ "${weeks[j]}" = "${weeks[i]}" ] || break
+        [ "${months[j]}" = "${months[i]}" ] || keep=no
+      done
+    fi
+    [ $keep = yes ] && continue
+    rm -- "$DIR/${names[i]}"
+    say "removed old dump ${names[i]}"
+  done
+}
 
 # The volume is mounted nofail: without it this folder does not exist. Never create it here.
 [ -d "$DIR" ] || { say "missing folder: $DIR"; exit 1; }
@@ -28,5 +64,5 @@ docker exec -i "$DB" pg_restore --list < "$TMP" | grep 'TABLE DATA public creati
 sync "$TMP"
 mv "$TMP" "$OUT"
 
-ls -1r "$DIR"/mm6-*.dump | tail -n +$((KEEP + 1)) | while read -r old; do rm -- "$old"; done
+prune
 say "OK $(basename "$OUT") $(wc -c < "$OUT" | tr -d ' ') bytes, $(ls -1 "$DIR"/mm6-*.dump | wc -l | tr -d ' ') kept"
